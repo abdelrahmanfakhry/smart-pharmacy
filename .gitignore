@@ -1,0 +1,12 @@
+# Installers / large binaries
+*.exe
+
+# Secrets (Google service-account key)
+Archive/medibot-vunx-*.json
+*service-account*.json
+
+# OS / editor junk
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
