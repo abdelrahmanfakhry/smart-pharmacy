@@ -1,0 +1,15 @@
+@model InventoryListViewModel
+@{
+    ViewData["Title"] = "Products";
+    ViewData["Crumb"] = "Catalogue";
+}
+<div class="page-head">
+    <div>
+        <h1>All products</h1>
+        <p>Products from every pharmacy. Products are added by each pharmacy from its own panel.</p>
+    </div>
+    <div class="actions">
+        <a class="btn btn-glass" href="/Admin/Reports/InventoryCsv@(Model.Query.PharmacyId is null ? "" : $"?pharmacyId={Model.Query.PharmacyId}")"><i class="bi bi-download" aria-hidden="true"></i>Export CSV</a>
+    </div>
+</div>
+<partial name="_InventoryList" model="Model" />

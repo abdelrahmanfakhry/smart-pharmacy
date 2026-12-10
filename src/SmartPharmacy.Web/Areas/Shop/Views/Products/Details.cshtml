@@ -1,0 +1,109 @@
+@model ProductDetailsViewModel
+@{
+    var p = Model.Product;
+    var c = p.Card;
+    ViewData["Title"] = c.Name;
+    ViewData["Crumb"] = c.CategoryName;
+    var stock = DisplayFormatter.StockBadge(c.StockQuantity);
+    var expiry = Fmt.ExpiryBadge(c.ExpiryDate);
+}
+<div class="mb-3"><a href="@Model.BackUrl" class="btn btn-sm btn-glass"><i class="bi bi-chevron-left" aria-hidden="true"></i>@Model.BackText</a></div>
+
+<div class="grid-2-even">
+    <div class="glass sheet">
+        <div class="detail-media"><img src="@DisplayFormatter.ImageUrl(c.ImagePath)" alt="@c.Name" /></div>
+    </div>
+    <div class="glass sheet">
+        <div class="chip-row mb-2">
+            <span class="badge-tone tone-accent">@c.CategoryName</span>
+            <span class="badge-tone tone-@stock.Tone">@stock.Text</span>
+            @if (expiry is { } e) { <span class="badge-tone tone-@e.Tone">@e.Text</span> }
+        </div>
+        <h1 class="mb-1">@c.Name</h1>
+        <p class="sp-muted">@c.Company</p>
+        <div class="stat-value mb-3">@Fmt.Money(c.Price)</div>
+
+        <dl class="kv mb-4">
+            <dt>Pack size</dt><dd>@c.PackSize</dd>
+            <dt>Type</dt><dd>@c.Form</dd>
+            <dt>Active ingredients</dt><dd>@(p.ActiveIngredients ?? "Not listed")</dd>
+            <dt>Manufactured</dt><dd>@Fmt.Date(p.ManufactureDate)</dd>
+            @if (c.ExpiryDate is not null) { <dt>Expires</dt><dd>@Fmt.Date(c.ExpiryDate)</dd> }
+            <dt>Product code</dt><dd>@c.Code</dd>
+        </dl>
+
+        @if (c.InStock)
+        {
+            <div class="d-flex flex-wrap gap-2 align-items-end">
+                <form method="post" asp-area="Shop" asp-controller="Cart" asp-action="Add" class="d-flex gap-2 align-items-end">
+                    <input type="hidden" name="id" value="@c.Id" />
+                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                    <div>
+                        <label for="qty" class="form-label">Quantity</label>
+                        <input id="qty" name="quantity" type="number" min="1" max="@c.StockQuantity" value="1" class="form-control qty-input" />
+                    </div>
+                    <button type="submit" class="btn btn-glass"><i class="bi bi-bag-plus" aria-hidden="true"></i>@(Model.InCart > 0 ? $"Add to cart ({Model.InCart} in cart)" : "Add to cart")</button>
+                </form>
+                <form method="post" asp-action="BuyNow" asp-route-id="@c.Id" data-confirm="This places an order for this item right away, delivered to the address in your profile." data-confirm-title="Buy now?" data-confirm-ok="Place order" data-confirm-tone="primary">
+                    <input type="hidden" name="quantity" value="1" id="buy-qty" />
+                    <button type="submit" class="btn btn-primary" id="buy-now"><i class="bi bi-lightning-charge" aria-hidden="true"></i>Buy now</button>
+                </form>
+            </div>
+        }
+        else
+        {
+            <div class="alert alert-warning mb-0">This product is out of stock at this pharmacy. Try a substitute below or another pharmacy.</div>
+        }
+
+        @if (!string.IsNullOrWhiteSpace(p.Description))
+        {
+            <div class="divider"></div>
+            <h2 class="h3">About this product</h2>
+            <p class="mb-0">@p.Description</p>
+        }
+    </div>
+</div>
+
+<div class="grid-2-even mt-3">
+    <section class="glass sheet" aria-labelledby="ph-h">
+        <h2 id="ph-h" class="h3">Sold by @c.PharmacyName</h2>
+        <dl class="kv mb-3">
+            @if (p.PharmacyAddress is not null) { <dt>Address</dt><dd>@p.PharmacyAddress@(c.PharmacyCity is null ? "" : $", {c.PharmacyCity}") @p.PharmacyZip</dd> }
+            @if (p.PharmacyPhone is not null) { <dt>Phone</dt><dd><a href="tel:@p.PharmacyPhone">@p.PharmacyPhone</a></dd> }
+            @if (p.PharmacyEmail is not null) { <dt>Email</dt><dd><a href="mailto:@p.PharmacyEmail">@p.PharmacyEmail</a></dd> }
+        </dl>
+        <div class="d-flex gap-2 flex-wrap">
+            <a class="btn btn-sm btn-glass" href="/Shop/Pharmacies/Store/@Uri.EscapeDataString(c.PharmacyCode)">Visit the pharmacy’s store</a>
+            @if (p.PharmacyDirectionsUrl is not null) { <a class="btn btn-sm btn-glass" href="@p.PharmacyDirectionsUrl" target="_blank" rel="noopener noreferrer"><i class="bi bi-map" aria-hidden="true"></i>Directions</a> }
+        </div>
+    </section>
+    <section class="glass sheet" aria-labelledby="alt-h">
+        <h2 id="alt-h" class="h3">Same active ingredient</h2>
+        @if (Model.Alternatives.Count == 0)
+        {
+            <p class="sp-muted mb-0">No other product with the same ingredient is listed.</p>
+        }
+        else
+        {
+            <ul class="list-plain">
+                @foreach (var a in Model.Alternatives)
+                {
+                    <li class="list-row">
+                        <img class="rounded-3" src="@DisplayFormatter.ImageUrl(a.ImagePath)" alt="" width="40" height="40" style="object-fit:cover" />
+                        <div class="grow"><a class="t d-block" href="/Shop/Products/Details/@a.Id">@a.Name</a><div class="s">@a.PharmacyName</div></div>
+                        <span class="money fw-semibold">@Fmt.Money(a.Price)</span>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+@section Scripts {
+    <script nonce="@Context.GetCspNonce()">
+        // Keep "Buy now" quantity in sync with the quantity field.
+        document.getElementById("qty")?.addEventListener("input", function () {
+            document.getElementById("buy-qty").value = Math.max(1, parseInt(this.value || "1", 10));
+        });
+    </script>
+}

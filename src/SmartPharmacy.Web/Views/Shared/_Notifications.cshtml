@@ -1,0 +1,44 @@
+@using SmartPharmacy.Business.Interfaces
+@inject IInventoryService Inventory
+@inject IOrderService Orders
+@{
+    // Notification menu for staff: low stock, expiring stock and pending order lines (real data).
+    int? scope = Me.IsPharmacy ? Me.Id : null;
+    var low = await Inventory.GetLowStockAsync(scope, 5, Context.RequestAborted);
+    var expiring = await Inventory.GetExpiringAsync(scope, BusinessRules.ExpiryWarningDays, 5, Context.RequestAborted);
+    var pending = (await Orders.GetOrderLinesAsync(new OrderLineQuery(null, OrderStatus.Pending, 1, 5), scope, Context.RequestAborted)).StatusCounts[OrderStatus.Pending];
+    var total = low.Count + expiring.Count + (pending > 0 ? 1 : 0);
+    var area = Me.IsAdmin ? "/Admin" : "/Pharmacy";
+    var inventoryPath = Me.IsAdmin ? "/Admin/Products" : "/Pharmacy/Inventory";
+}
+<div class="dropdown">
+    <button type="button" class="icon-btn" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Notifications, @total">
+        <i class="bi bi-bell" aria-hidden="true"></i>
+        @if (total > 0) { <span class="dot">@total</span> }
+    </button>
+    <div class="dropdown-menu dropdown-menu-end" style="width:min(340px, 92vw)">
+        <h6 class="dropdown-header">Needs attention</h6>
+        @if (total == 0)
+        {
+            <p class="px-3 py-2 mb-0 sp-muted small">Nothing needs attention right now.</p>
+        }
+        @if (pending > 0)
+        {
+            <a class="dropdown-item" href="@area/Orders?status=pending"><i class="bi bi-hourglass-split" aria-hidden="true"></i>@pending order line(s) waiting for confirmation</a>
+        }
+        @foreach (var p in low)
+        {
+            <a class="dropdown-item" href="@inventoryPath?stock=@(p.StockQuantity == 0 ? "out" : "low")&search=@Uri.EscapeDataString(p.Code)">
+                <i class="bi bi-exclamation-triangle" aria-hidden="true"></i>
+                <span class="text-truncate">@p.Name: @(p.StockQuantity == 0 ? "out of stock" : $"{p.StockQuantity} left")</span>
+            </a>
+        }
+        @foreach (var p in expiring)
+        {
+            <a class="dropdown-item" href="@inventoryPath?stock=expiring&search=@Uri.EscapeDataString(p.Code)">
+                <i class="bi bi-calendar-x" aria-hidden="true"></i>
+                <span class="text-truncate">@p.Name expires @Fmt.Date(p.ExpiryDate)</span>
+            </a>
+        }
+    </div>
+</div>

@@ -1,0 +1,70 @@
+@model PredictorViewModel
+@{
+    ViewData["Title"] = "Symptom checker";
+    ViewData["Crumb"] = "Health tools";
+}
+<div class="page-head">
+    <div>
+        <h1>Symptom checker</h1>
+        <p>Choose your main symptom, then tick what else you notice. Conditions are ranked by how many of your symptoms they share.</p>
+    </div>
+</div>
+<div class="alert alert-warning small"><i class="bi bi-exclamation-triangle" aria-hidden="true"></i> This is general information, not a diagnosis. If symptoms are severe or last more than a few days, see a doctor.</div>
+
+<div class="grid-2">
+    <form class="glass sheet" method="post">
+        <div class="mb-3">
+            <label for="category" class="form-label">Main symptom</label>
+            <select id="category" name="category" class="form-select" data-autosubmit>
+                <option value="">Choose…</option>
+                @foreach (var m in Model.State.MainSymptoms)
+                {
+                    <option value="@m" selected="@(m == Model.MainSymptom)">@m</option>
+                }
+            </select>
+        </div>
+        @if (Model.State.Symptoms.Count > 0)
+        {
+            <fieldset class="mb-3">
+                <legend class="form-label">Other symptoms</legend>
+                <div class="row g-2">
+                    @foreach (var s in Model.State.Symptoms)
+                    {
+                        <div class="col-sm-6">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="symp" value="@s.Id" id="s-@s.Id" checked="@Model.Selected.Contains(s.Id)" />
+                                <label class="form-check-label text-capitalize" for="s-@s.Id">@s.Name</label>
+                            </div>
+                        </div>
+                    }
+                </div>
+            </fieldset>
+            <button type="submit" class="btn btn-primary">Check symptoms</button>
+        }
+        else if (!string.IsNullOrEmpty(Model.MainSymptom))
+        {
+            <p class="sp-muted">No related symptoms are recorded for this choice.</p>
+        }
+    </form>
+
+    <section class="glass sheet" aria-labelledby="res-h" aria-live="polite">
+        <h2 id="res-h" class="h3">Possible conditions</h2>
+        @if (Model.State.Predictions.Count == 0)
+        {
+            <p class="sp-muted mb-0">@(Model.Selected.Count == 0 ? "Results appear here after you tick at least one symptom." : "None of the recorded conditions matches these symptoms.")</p>
+        }
+        else
+        {
+            <ul class="list-plain">
+                @foreach (var p in Model.State.Predictions)
+                {
+                    <li class="list-row d-block">
+                        <div class="d-flex justify-content-between"><span class="t">@p.Disease</span><span class="s">@p.MatchedCount of @p.TotalSymptoms symptoms</span></div>
+                        <div class="progress-line mt-2" role="img" aria-label="@p.MatchPercent percent match"><span style="width:@(p.MatchPercent)%"></span></div>
+                    </li>
+                }
+            </ul>
+            <a class="btn btn-sm btn-glass mt-3" href="/Shop/Products?type=general_purpose">Browse general medicines</a>
+        }
+    </section>
+</div>

@@ -1,0 +1,20 @@
+@model ErrorViewModel
+@{
+    Layout = Me.IsAuthenticated ? "_Layout" : "_PublicLayout";
+    ViewData["Title"] = Model.Title;
+    var home = Me.IsAdmin ? "/Admin" : Me.IsPharmacy ? "/Pharmacy" : Me.IsCustomer ? "/Shop" : "/";
+}
+<div class="@(Me.IsAuthenticated ? "" : "auth")" @(Me.IsAuthenticated ? "" : "id=main")>
+    <div class="glass sheet mx-auto" style="max-width:560px">
+        <div class="empty">
+            <div class="empty-icon" aria-hidden="true"><i class="bi @(Model.StatusCode == 404 ? "bi-signpost-split" : Model.StatusCode == 403 ? "bi-shield-lock" : "bi-exclamation-octagon")"></i></div>
+            <h1 class="h3">@Model.Title</h1>
+            <p>@Model.Message</p>
+            <a class="btn btn-primary" href="@home">Go to the home page</a>
+            @if (Model.StatusCode >= 500)
+            {
+                <p class="small sp-muted mt-3 mb-0">Reference: <code>@Model.RequestId</code></p>
+            }
+        </div>
+    </div>
+</div>

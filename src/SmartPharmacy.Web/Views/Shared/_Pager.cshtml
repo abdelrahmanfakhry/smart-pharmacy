@@ -1,0 +1,34 @@
+@model PagerViewModel
+@{
+    // Keeps every current query-string value and only changes "page".
+    string Href(int page)
+    {
+        var q = Context.Request.Query.ToDictionary(k => k.Key, v => v.Value.ToString());
+        q["page"] = page.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return Context.Request.Path + QueryString.Create(q!).ToUriComponent();
+    }
+    var start = Math.Max(1, Model.Page - 2);
+    var end = Math.Min(Model.TotalPages, Model.Page + 2);
+}
+<div class="table-foot">
+    <span>@(Model.TotalCount == 0 ? $"No {Model.ItemLabel}" : $"Showing {Model.FirstItem}–{Model.LastItem} of {Model.TotalCount} {Model.ItemLabel}")</span>
+    @if (Model.TotalPages > 1)
+    {
+        <nav aria-label="Pagination">
+            <ul class="pagination pagination-sm">
+                <li class="page-item @(Model.Page <= 1 ? "disabled" : "")">
+                    <a class="page-link" href="@(Model.Page <= 1 ? "#" : Href(Model.Page - 1))" aria-label="Previous page"><i class="bi bi-chevron-left" aria-hidden="true"></i></a>
+                </li>
+                @for (var i = start; i <= end; i++)
+                {
+                    <li class="page-item @(i == Model.Page ? "active" : "")">
+                        <a class="page-link" href="@Href(i)" aria-current="@(i == Model.Page ? "page" : null)">@i</a>
+                    </li>
+                }
+                <li class="page-item @(Model.Page >= Model.TotalPages ? "disabled" : "")">
+                    <a class="page-link" href="@(Model.Page >= Model.TotalPages ? "#" : Href(Model.Page + 1))" aria-label="Next page"><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+                </li>
+            </ul>
+        </nav>
+    }
+</div>

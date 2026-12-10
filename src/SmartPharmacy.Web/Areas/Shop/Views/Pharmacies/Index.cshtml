@@ -1,0 +1,77 @@
+@model PharmacyFinderViewModel
+@{
+    ViewData["Title"] = "Find a pharmacy";
+    ViewData["Crumb"] = "Health tools";
+    var mapData = Model.Pharmacies.Select(p => new
+    {
+        code = p.Code,
+        name = p.Name,
+        address = p.Address,
+        city = p.City,
+        phone = p.Phone,
+        lat = p.Latitude,
+        lng = p.Longitude,
+        storeUrl = $"/Shop/Pharmacies/Store/{Uri.EscapeDataString(p.Code)}"
+    });
+}
+@section Head { <link rel="stylesheet" href="~/lib/leaflet/leaflet.css" /> }
+<div class="page-head">
+    <div>
+        <h1>Find a pharmacy</h1>
+        <p>Search by city or name, or let the map find the pharmacy nearest to you.</p>
+    </div>
+    <div class="actions">
+        <button type="button" class="btn btn-primary" id="find-nearest"><i class="bi bi-crosshair" aria-hidden="true"></i>Find the nearest</button>
+    </div>
+</div>
+
+<form class="glass sheet-tight mb-3" method="get" role="search">
+    <div class="toolbar">
+        <div class="grow input-icon">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <label for="city" class="visually-hidden">City or pharmacy name</label>
+            <input id="city" name="city" value="@Model.City" class="form-control" placeholder="City or pharmacy name, e.g. Cairo" />
+        </div>
+        <button class="btn btn-glass" type="submit">Search</button>
+        @if (!string.IsNullOrEmpty(Model.City)) { <a class="btn btn-link" href="/Shop/Pharmacies">Clear</a> }
+    </div>
+</form>
+
+<div class="grid-2">
+    <div class="glass sheet-tight">
+        <div id="pharmacy-map" class="map-box" role="region" aria-label="Map of pharmacies"></div>
+        <p class="small sp-muted mt-2 mb-0">Pharmacies without a saved location are listed but not shown on the map.</p>
+    </div>
+    <section class="glass sheet" aria-labelledby="list-h">
+        <h2 id="list-h" class="h3">@Model.Pharmacies.Count pharmac@(Model.Pharmacies.Count == 1 ? "y" : "ies")</h2>
+        @if (Model.Pharmacies.Count == 0)
+        {
+            <p class="sp-muted mb-0">No pharmacy matches “@Model.City”.</p>
+        }
+        <ul class="list-plain" id="pharmacy-list">
+            @foreach (var p in Model.Pharmacies)
+            {
+                <li class="list-row pharmacy-item align-items-start" data-code="@p.Code">
+                    <div class="grow">
+                        <div class="chip-row mb-1" data-badges></div>
+                        <div class="t">@p.Name</div>
+                        <div class="s">@string.Join(", ", new[] { p.Address, p.City }.Where(x => !string.IsNullOrWhiteSpace(x)))</div>
+                        @if (p.Phone is not null) { <div class="s"><a href="tel:@p.Phone">@p.Phone</a></div> }
+                        <div class="s" data-distance hidden></div>
+                        <div class="d-flex gap-2 flex-wrap mt-2">
+                            <a class="btn btn-sm btn-primary" href="/Shop/Pharmacies/Store/@Uri.EscapeDataString(p.Code)">Open store (@p.ProductCount)</a>
+                            @if (p.Latitude is not null) { <button type="button" class="btn btn-sm btn-glass" data-focus="@p.Code">Show on map</button> }
+                            @if (p.DirectionsUrl is not null) { <a class="btn btn-sm btn-glass" href="@p.DirectionsUrl" target="_blank" rel="noopener noreferrer">Directions</a> }
+                        </div>
+                    </div>
+                </li>
+            }
+        </ul>
+    </section>
+</div>
+
+@section Scripts {
+    <script type="application/json" id="pharmacy-data">@Html.Raw(System.Text.Json.JsonSerializer.Serialize(mapData))</script>
+    <script src="~/lib/leaflet/leaflet.js"></script>
+    <script src="~/js/pharmacy-map.js" asp-append-version="true"></script>
+}

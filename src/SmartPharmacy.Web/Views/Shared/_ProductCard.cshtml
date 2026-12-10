@@ -1,0 +1,41 @@
+@model ProductCardDto
+@{
+    var from = ViewData["From"] as string ?? "products";
+    var returnPid = ViewData["ReturnPid"] as string;
+    var returnSearch = ViewData["ReturnSearch"] as string;
+    var inCart = ViewData["InCart"] as int? ?? 0;
+    var stock = DisplayFormatter.StockBadge(Model.StockQuantity);
+    var detailsUrl = Url.Action("Details", "Products", new { area = "Shop", id = Model.Id, from, returnPid, returnSearch });
+}
+<article class="glass product-card">
+    <div class="media">
+        <img src="@DisplayFormatter.ImageUrl(Model.ImagePath)" alt="" loading="lazy" />
+        @if (Model.StockQuantity <= BusinessRules.LowStockThreshold)
+        {
+            <span class="badge-tone tone-@stock.Tone">@stock.Text</span>
+        }
+    </div>
+    <div class="body">
+        <a class="title stretched-title" href="@detailsUrl">@Model.Name</a>
+        <div class="meta">@Model.Company</div>
+        <div class="meta"><i class="bi bi-shop" aria-hidden="true"></i> @Model.PharmacyName@(Model.PharmacyCity is null ? "" : $", {Model.PharmacyCity}")</div>
+        <div class="foot">
+            <span class="price">@Fmt.Money(Model.Price)</span>
+            @if (Model.InStock)
+            {
+                <form method="post" action="/Shop/Cart/Add" data-ajax-cart>
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                    <button type="submit" class="btn btn-sm btn-primary" aria-label="Add @Model.Name to cart">
+                        <i class="bi bi-bag-plus" aria-hidden="true"></i><span data-label>@(inCart > 0 ? $"In cart ({inCart})" : "Add")</span>
+                    </button>
+                </form>
+            }
+            else
+            {
+                <span class="badge-tone tone-danger">Out of stock</span>
+            }
+        </div>
+    </div>
+</article>

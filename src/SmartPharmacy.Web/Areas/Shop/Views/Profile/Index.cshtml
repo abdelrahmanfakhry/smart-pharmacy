@@ -1,0 +1,66 @@
+@model CustomerProfileViewModel
+@{
+    ViewData["Title"] = "Profile";
+    ViewData["Crumb"] = "Account";
+}
+<div class="page-head">
+    <div>
+        <h1>Your profile</h1>
+        <p>@Model.Email, member since @Fmt.Date(Model.MemberSince)</p>
+    </div>
+</div>
+
+<div class="stats">
+    <partial name="_StatCard" model='new StatCardViewModel("Orders placed", Model.OrderCount.ToString(), "bi-receipt", "accent", null, "/Shop/Orders")' />
+    <partial name="_StatCard" model='new StatCardViewModel("Total spent", Fmt.Money(Model.TotalSpent), "bi-wallet2", "info", "Cancelled items excluded")' />
+</div>
+
+<div class="grid-2">
+    <form class="glass sheet" method="post" asp-action="Index" novalidate>
+        <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+        <div class="form-section">
+            <h2>Personal details</h2>
+            <p>Your name and address appear on orders and invoices.</p>
+            <div class="form-grid">
+                <div><label asp-for="FirstName" class="form-label">First name<span class="req">*</span></label><input asp-for="FirstName" class="form-control" autocomplete="given-name" /><span asp-validation-for="FirstName"></span></div>
+                <div><label asp-for="LastName" class="form-label">Last name<span class="req">*</span></label><input asp-for="LastName" class="form-control" autocomplete="family-name" /><span asp-validation-for="LastName"></span></div>
+                <div><label asp-for="Username" class="form-label">Username<span class="req">*</span></label><input asp-for="Username" class="form-control" /><span asp-validation-for="Username"></span></div>
+                <div><label asp-for="Phone" class="form-label"></label><input asp-for="Phone" class="form-control" autocomplete="tel" /><span asp-validation-for="Phone"></span></div>
+                <div class="span-2"><label asp-for="Address" class="form-label">Delivery address</label><textarea asp-for="Address" class="form-control" rows="2"></textarea></div>
+                <div><label asp-for="City" class="form-label"></label><input asp-for="City" class="form-control" /></div>
+                <div><label asp-for="Country" class="form-label"></label><input asp-for="Country" class="form-control" /></div>
+                <div><label asp-for="ZipCode" class="form-label"></label><input asp-for="ZipCode" class="form-control" /></div>
+            </div>
+        </div>
+        <div class="form-section">
+            <h2>Health information</h2>
+            <p>Optional. Only you can see it here.</p>
+            <div class="form-grid">
+                <div class="span-2"><label asp-for="OngoingMedications" class="form-label"></label><input asp-for="OngoingMedications" class="form-control" /></div>
+                <div class="span-2"><label asp-for="MedicalConditions" class="form-label"></label><input asp-for="MedicalConditions" class="form-control" /></div>
+                <div class="span-2"><label asp-for="Allergies" class="form-label"></label><input asp-for="Allergies" class="form-control" /></div>
+                <div><label asp-for="Age" class="form-label"></label><input asp-for="Age" class="form-control" type="number" min="0" max="130" /><span asp-validation-for="Age"></span></div>
+                <div>
+                    <label asp-for="BloodGroup" class="form-label"></label>
+                    <select asp-for="BloodGroup" class="form-select">
+                        <option value="">Not set</option>
+                        @foreach (var g in CustomerProfileViewModel.BloodGroups) { <option value="@g" selected="@(g == Model.BloodGroup)">@g</option> }
+                    </select>
+                </div>
+                <div><label asp-for="WeightKg" class="form-label"></label><input asp-for="WeightKg" class="form-control" type="number" step="0.1" min="0" /><span asp-validation-for="WeightKg"></span></div>
+                <div><label asp-for="HeightCm" class="form-label"></label><input asp-for="HeightCm" class="form-control" type="number" step="0.1" min="0" /><span asp-validation-for="HeightCm"></span></div>
+            </div>
+        </div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Save profile</button></div>
+    </form>
+
+    <form class="glass sheet align-self-start" method="post" asp-action="ChangePassword" novalidate>
+        <h2 class="h3">Change password</h2>
+        <p class="small sp-muted">Use at least 6 characters.</p>
+        <div class="mb-3"><label asp-for="Password.CurrentPassword" class="form-label"></label><input asp-for="Password.CurrentPassword" class="form-control" autocomplete="current-password" /><span asp-validation-for="Password.CurrentPassword"></span></div>
+        <div class="mb-3"><label asp-for="Password.NewPassword" class="form-label"></label><input asp-for="Password.NewPassword" class="form-control" autocomplete="new-password" /><span asp-validation-for="Password.NewPassword"></span></div>
+        <div class="mb-3"><label asp-for="Password.ConfirmPassword" class="form-label"></label><input asp-for="Password.ConfirmPassword" class="form-control" autocomplete="new-password" /><span asp-validation-for="Password.ConfirmPassword"></span></div>
+        <button type="submit" class="btn btn-glass w-100">Change password</button>
+    </form>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

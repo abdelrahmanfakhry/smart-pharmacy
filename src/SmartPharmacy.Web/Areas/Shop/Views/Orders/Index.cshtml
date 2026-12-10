@@ -1,0 +1,62 @@
+@model OrderHistoryViewModel
+@{
+    ViewData["Title"] = "My orders";
+    ViewData["Crumb"] = "Customer area";
+}
+<div class="page-head">
+    <div>
+        <h1>My orders</h1>
+        <p>Each item shows the status set by the pharmacy that sells it.</p>
+    </div>
+</div>
+
+@if (Model.JustPlaced is not null)
+{
+    <div class="alert alert-success d-flex gap-2 align-items-center" role="status">
+        <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+        <span>Order #@Model.JustPlaced was placed. The pharmacy will confirm it shortly.</span>
+    </div>
+}
+
+@if (Model.Orders.Count == 0)
+{
+    <div class="glass"><partial name="_EmptyState" model='new EmptyStateViewModel("bi-receipt", "No orders yet", "When you place an order it appears here with its status and invoice.", "Browse products", "/Shop/Products")' /></div>
+}
+else
+{
+    @foreach (var o in Model.Orders)
+    {
+        <article class="glass sheet @(o.OrderNumber == Model.JustPlaced ? "border-2" : "")" aria-labelledby="o-@o.OrderNumber">
+            <div class="sheet-header">
+                <div>
+                    <h2 id="o-@o.OrderNumber" class="h3 mb-1">Order #@o.OrderNumber</h2>
+                    <div class="small sp-muted">Placed @Fmt.DateTime(o.PlacedAt)@(o.LastUpdate is null ? "" : $", updated {Fmt.DateTime(o.LastUpdate)}")</div>
+                </div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <partial name="_StatusBadge" model="o.OverallStatus" />
+                    <span class="fw-bold money">@Fmt.Money(o.Total)</span>
+                    <a class="btn btn-sm btn-glass" href="/Shop/Orders/Invoice/@o.OrderNumber"><i class="bi bi-printer" aria-hidden="true"></i>Invoice</a>
+                </div>
+            </div>
+            <div class="table-scroll">
+                <table class="table table-stack">
+                    <thead><tr><th scope="col">Item</th><th scope="col">Pharmacy</th><th scope="col" class="text-end">Qty</th><th scope="col" class="text-end">Price</th><th scope="col" class="text-end">Total</th><th scope="col">Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var l in o.Lines)
+                        {
+                            <tr>
+                                <td class="cell-primary cell-main">@l.ItemName</td>
+                                <td data-label="Pharmacy">@l.PharmacyName</td>
+                                <td class="text-end num" data-label="Qty">@l.Quantity</td>
+                                <td class="text-end num" data-label="Price">@Fmt.Money(l.UnitPrice)</td>
+                                <td class="text-end num" data-label="Total">@Fmt.Money(l.LineTotal)</td>
+                                <td data-label="Status"><partial name="_StatusBadge" model="l.Status" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+            <div class="small sp-muted mt-2"><i class="bi bi-geo-alt" aria-hidden="true"></i> Deliver to: @o.DeliveryAddress</div>
+        </article>
+    }
+}

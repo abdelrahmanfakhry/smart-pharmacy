@@ -1,0 +1,59 @@
+@model PharmacyStoreViewModel
+@{
+    var ph = Model.Store.Pharmacy;
+    ViewData["Title"] = ph.Name;
+    ViewData["Crumb"] = "Pharmacy store";
+}
+<div class="mb-3"><a href="/Shop/Pharmacies" class="btn btn-sm btn-glass"><i class="bi bi-chevron-left" aria-hidden="true"></i>All pharmacies</a></div>
+
+<section class="glass sheet mb-3">
+    <div class="d-flex justify-content-between gap-3 flex-wrap">
+        <div>
+            <h1 class="mb-1">@ph.Name</h1>
+            <p class="sp-muted mb-2">@string.Join(", ", new[] { ph.Address, ph.City, ph.ZipCode }.Where(x => !string.IsNullOrWhiteSpace(x)))</p>
+            <div class="chip-row">
+                <span class="badge-tone tone-accent"><i class="bi bi-capsule" aria-hidden="true"></i>@ph.ProductCount products</span>
+                <span class="badge-tone tone-info" data-store-distance="@ph.Code" hidden></span>
+            </div>
+        </div>
+        <div class="d-flex gap-2 flex-wrap align-items-start">
+            @if (ph.Phone is not null) { <a class="btn btn-glass" href="tel:@ph.Phone"><i class="bi bi-telephone" aria-hidden="true"></i>@ph.Phone</a> }
+            @if (ph.DirectionsUrl is not null) { <a class="btn btn-glass" href="@ph.DirectionsUrl" target="_blank" rel="noopener noreferrer"><i class="bi bi-map" aria-hidden="true"></i>Directions</a> }
+        </div>
+    </div>
+</section>
+
+<form class="glass sheet-tight mb-3" method="get" role="search">
+    <div class="toolbar">
+        <div class="grow input-icon">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <label for="s" class="visually-hidden">Search this pharmacy</label>
+            <input id="s" name="search" value="@Model.Search" class="form-control" placeholder="Search this pharmacy" />
+        </div>
+        <label for="type" class="visually-hidden">Category</label>
+        <select id="type" name="type" class="form-select w-auto" data-autosubmit>
+            <option value="">All categories</option>
+            @foreach (var c in Model.Store.Categories)
+            {
+                <option value="@c.Slug" selected="@(c.Slug == Model.Type)">@c.Name (@c.ProductCount)</option>
+            }
+        </select>
+        <button class="btn btn-primary" type="submit">Search</button>
+    </div>
+</form>
+
+@if (Model.Store.Products.Count == 0)
+{
+    <div class="glass"><partial name="_EmptyState" model='new EmptyStateViewModel("bi-search", "No products found", "This pharmacy has no product matching your search.", "Show all products", $"/Shop/Pharmacies/Store/{Uri.EscapeDataString(ph.Code)}")' /></div>
+}
+else
+{
+    <div class="product-grid">
+        @foreach (var p in Model.Store.Products)
+        {
+            Model.CartQuantities.TryGetValue(p.Id, out var qty);
+            <partial name="_ProductCard" model="p" view-data='new ViewDataDictionary(ViewData) { ["From"] = "pharmacy_store", ["ReturnPid"] = ph.Code, ["InCart"] = qty }' />
+        }
+    </div>
+}
+@section Scripts { <script src="~/js/store-distance.js" asp-append-version="true"></script> }

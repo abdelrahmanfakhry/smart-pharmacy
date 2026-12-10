@@ -1,0 +1,68 @@
+@model OrderSummaryDto
+@{
+    ViewData["Title"] = $"Invoice #{Model.OrderNumber}";
+    ViewData["Crumb"] = "My orders";
+    var pharmacies = Model.Lines.Select(l => $"{l.PharmacyName} ({l.PharmacyCode})").Distinct();
+}
+<div class="no-print d-flex gap-2 flex-wrap mb-3">
+    <a class="btn btn-glass" href="/Shop/Orders"><i class="bi bi-chevron-left" aria-hidden="true"></i>Back to my orders</a>
+    <button type="button" class="btn btn-primary" id="print-invoice"><i class="bi bi-printer" aria-hidden="true"></i>Print or save as PDF</button>
+</div>
+
+<article class="glass sheet invoice">
+    <div class="invoice-head mb-4">
+        <div>
+            <div class="sidebar-brand p-0 mb-2"><img src="~/images/logo.png" alt="" /><span>Smart Pharmacy</span></div>
+            <h1 class="h2 mb-1">Invoice</h1>
+            <div class="sp-muted">Order #@Model.OrderNumber</div>
+        </div>
+        <dl class="kv">
+            <dt>Date</dt><dd>@Fmt.DateTime(Model.PlacedAt)</dd>
+            <dt>Status</dt><dd>@Model.OverallStatus.ToLabel()</dd>
+            @if (Model.LastUpdate is not null) { <dt>Last update</dt><dd>@Fmt.DateTime(Model.LastUpdate)</dd> }
+        </dl>
+    </div>
+
+    <div class="grid-2-even mb-4">
+        <div>
+            <h2 class="h3">Bill to</h2>
+            <p class="mb-0">@Model.CustomerName<br />@Model.DeliveryAddress<br /><span class="sp-muted">@Model.CustomerEmail</span></p>
+        </div>
+        <div>
+            <h2 class="h3">Sold by</h2>
+            <p class="mb-0">@string.Join(", ", pharmacies)</p>
+        </div>
+    </div>
+
+    <div class="table-scroll">
+        <table class="table">
+            <thead><tr><th scope="col">#</th><th scope="col">Description</th><th scope="col" class="text-end">Qty</th><th scope="col" class="text-end">Unit price</th><th scope="col" class="text-end">Line total</th><th scope="col">Status</th></tr></thead>
+            <tbody>
+                @{ var i = 1; }
+                @foreach (var l in Model.Lines)
+                {
+                    <tr>
+                        <td class="num">@(i++)</td>
+                        <td>@l.ItemName</td>
+                        <td class="text-end num">@l.Quantity</td>
+                        <td class="text-end num">@Fmt.Money(l.UnitPrice)</td>
+                        <td class="text-end num">@Fmt.Money(l.LineTotal)</td>
+                        <td>@l.Status.ToLabel()</td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr><th colspan="4" class="text-end">Order total</th><th class="text-end num">@Fmt.Money(Model.Total)</th><th></th></tr>
+                @if (Model.Lines.Any(l => l.Status == OrderStatus.Cancelled))
+                {
+                    <tr><th colspan="4" class="text-end">Payable (cancelled items excluded)</th><th class="text-end num">@Fmt.Money(Model.Lines.Where(l => l.Status != OrderStatus.Cancelled).Sum(l => l.LineTotal))</th><th></th></tr>
+                }
+            </tfoot>
+        </table>
+    </div>
+    <p class="small sp-muted mt-3 mb-0">Cancelled items are shown for reference. Prices are in @Fmt.Currency.</p>
+</article>
+
+@section Scripts {
+    <script nonce="@Context.GetCspNonce()">document.getElementById("print-invoice").addEventListener("click", function () { window.print(); });</script>
+}

@@ -1,0 +1,105 @@
+@model SalesReportViewModel
+@{
+    var basePath = Model.IsAdmin ? "/Admin/Reports" : "/Pharmacy/Reports";
+    ViewData["Title"] = "Sales report";
+    ViewData["Crumb"] = "Reports";
+    var r = Model.Report;
+    var qs = Context.Request.QueryString.Value;
+    var chart = System.Text.Json.JsonSerializer.Serialize(new { type = "bar", money = true, label = "Revenue", labels = r.DailyRevenue.Labels, values = r.DailyRevenue.Values });
+}
+<div class="page-head">
+    <div>
+        <h1>Sales report</h1>
+        <p>@Fmt.Date(r.Query.From) to @Fmt.Date(r.Query.To). Revenue excludes cancelled lines.</p>
+    </div>
+    <div class="actions">
+        <a class="btn btn-primary" href="@basePath/SalesCsv@(qs)"><i class="bi bi-download" aria-hidden="true"></i>Download CSV</a>
+    </div>
+</div>
+
+<form class="glass sheet-tight mb-3" method="get">
+    <div class="toolbar">
+        <div><label for="from" class="form-label">From</label><input id="from" name="from" type="date" class="form-control" value="@r.Query.From?.ToString("yyyy-MM-dd")" /></div>
+        <div><label for="to" class="form-label">To</label><input id="to" name="to" type="date" class="form-control" value="@r.Query.To?.ToString("yyyy-MM-dd")" /></div>
+        <div>
+            <label for="status" class="form-label">Status</label>
+            <select id="status" name="status" class="form-select">
+                <option value="">All except cancelled</option>
+                @foreach (var s in OrderStatusExtensions.All) { <option value="@s.ToCode()" selected="@(Model.StatusCode == s.ToCode())">@s.ToLabel()</option> }
+            </select>
+        </div>
+        @if (Model.IsAdmin)
+        {
+            <div>
+                <label for="ph" class="form-label">Pharmacy</label>
+                <select id="ph" name="pharmacyId" class="form-select">
+                    <option value="">All pharmacies</option>
+                    @foreach (var p in Model.Pharmacies) { <option value="@p.Id" selected="@(p.Id == r.Query.PharmacyId)">@p.Name</option> }
+                </select>
+            </div>
+        }
+        <div class="align-self-end"><button type="submit" class="btn btn-glass">Apply</button></div>
+    </div>
+</form>
+
+<div class="stats">
+    <partial name="_StatCard" model='new StatCardViewModel("Revenue", Fmt.Money(r.Revenue), "bi-cash-stack", "success")' />
+    <partial name="_StatCard" model='new StatCardViewModel("Orders", r.OrderCount.ToString("N0"), "bi-receipt", "info")' />
+    <partial name="_StatCard" model='new StatCardViewModel("Order lines", r.LineCount.ToString("N0"), "bi-list-check", "accent")' />
+    <partial name="_StatCard" model='new StatCardViewModel("Units sold", r.Units.ToString("N0"), "bi-box-seam", "neutral")' />
+</div>
+
+<div class="grid-2 mb-3">
+    <section class="glass sheet" aria-labelledby="rev-h">
+        <h2 id="rev-h" class="h3">Revenue over the period</h2>
+        <div class="chart-box"><canvas data-chart="@chart" data-currency="@Fmt.Currency" role="img" aria-label="Revenue per day"></canvas></div>
+    </section>
+    <section class="glass sheet" aria-labelledby="top-h">
+        <h2 id="top-h" class="h3">Best sellers</h2>
+        @if (r.TopProducts.Count == 0) { <p class="sp-muted mb-0">No sales in this period.</p> }
+        else
+        {
+            var max = r.TopProducts.Max(t => t.Revenue);
+            <ul class="list-plain">
+                @foreach (var t in r.TopProducts)
+                {
+                    <li class="list-row d-block">
+                        <div class="d-flex justify-content-between gap-2"><span class="t">@t.ItemName</span><span class="num small">@Fmt.Money(t.Revenue)</span></div>
+                        <div class="d-flex align-items-center gap-2 mt-1"><div class="progress-line flex-grow-1"><span style="width:@(max == 0 ? 0 : (int)(t.Revenue / max * 100))%"></span></div><span class="s">@t.Units units</span></div>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+<section class="glass table-sheet" aria-labelledby="rows-h">
+    <div class="sheet-header"><h2 id="rows-h" class="h3">Order lines</h2></div>
+    @if (r.Rows.Count == 0)
+    {
+        <partial name="_EmptyState" model='new EmptyStateViewModel("bi-graph-up", "No sales in this period", "Choose a wider date range.")' />
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="table table-hover table-stack">
+                <thead><tr><th scope="col">Order</th><th scope="col">Customer</th><th scope="col">Item</th>@if (Model.IsAdmin) { <th scope="col">Pharmacy</th> }<th scope="col" class="text-end">Qty</th><th scope="col" class="text-end">Total</th><th scope="col">Status</th></tr></thead>
+                <tbody>
+                    @foreach (var row in r.Rows)
+                    {
+                        <tr>
+                            <td class="cell-primary"><div class="cell-main">#@row.OrderNumber</div><div class="cell-sub">@Fmt.DateTime(row.PlacedAt)</div></td>
+                            <td data-label="Customer">@row.CustomerName<div class="cell-sub">@row.CustomerEmail</div></td>
+                            <td data-label="Item">@row.ItemName</td>
+                            @if (Model.IsAdmin) { <td data-label="Pharmacy">@row.PharmacyName</td> }
+                            <td class="text-end num" data-label="Qty">@row.Quantity</td>
+                            <td class="text-end num" data-label="Total">@Fmt.Money(row.LineTotal)</td>
+                            <td data-label="Status"><partial name="_StatusBadge" model="row.Status" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+@section Scripts { <script src="~/lib/chartjs/chart.umd.js"></script> }

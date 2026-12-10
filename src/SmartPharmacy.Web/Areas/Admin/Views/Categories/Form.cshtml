@@ -1,0 +1,51 @@
+@model CategoryFormViewModel
+@{
+    var editing = Model.Id is not null;
+    ViewData["Title"] = editing ? $"Edit {Model.Name}" : "Add category";
+    ViewData["Crumb"] = "Categories";
+}
+<div class="page-head">
+    <div>
+        <h1>@(editing ? Model.Name : "Add category")</h1>
+        <p>@(editing ? $"{Model.ProductCount} product(s) in this category." : "The slug is the short key used in store links; it is created from the name if left empty.")</p>
+    </div>
+    <div class="actions"><a class="btn btn-glass" href="/Admin/Categories"><i class="bi bi-chevron-left" aria-hidden="true"></i>Back to list</a></div>
+</div>
+<form class="glass sheet" method="post" enctype="multipart/form-data" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="form-grid">
+                <div><label asp-for="Name" class="form-label">Name<span class="req">*</span></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name"></span></div>
+                <div><label asp-for="Slug" class="form-label"></label><input asp-for="Slug" class="form-control" placeholder="general_purpose" /><span asp-validation-for="Slug"></span></div>
+                <div class="span-2"><label asp-for="Description" class="form-label"></label><input asp-for="Description" class="form-control" /></div>
+                <div><label asp-for="SortOrder" class="form-label"></label><input asp-for="SortOrder" class="form-control" type="number" min="0" /><span asp-validation-for="SortOrder"></span></div>
+                <div class="align-self-end">
+                    <div class="form-check form-switch">
+                        <input asp-for="IsActive" class="form-check-input" role="switch" />
+                        <label asp-for="IsActive" class="form-check-label"></label>
+                    </div>
+                </div>
+                <div class="span-2"><label asp-for="ImagePath" class="form-label"></label><input asp-for="ImagePath" class="form-control" placeholder="images/general_purpose_meds.jpg" /><div class="form-text">Path under wwwroot. Uploading an image below replaces it.</div></div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="detail-media mb-3" style="aspect-ratio:4/3"><img id="cat-preview" src="@DisplayFormatter.ImageUrl(Model.ImagePath)" alt="Category image preview" /></div>
+            <label asp-for="Image" class="form-label"></label>
+            <input asp-for="Image" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+            <span asp-validation-for="Image"></span>
+        </div>
+    </div>
+    <div class="form-actions">
+        <a class="btn btn-glass" href="/Admin/Categories">Cancel</a>
+        <button type="submit" class="btn btn-primary">@(editing ? "Save changes" : "Add category")</button>
+    </div>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script nonce="@Context.GetCspNonce()">
+        document.getElementById("Image").addEventListener("change", function () {
+            if (this.files && this.files[0]) document.getElementById("cat-preview").src = URL.createObjectURL(this.files[0]);
+        });
+    </script>
+}

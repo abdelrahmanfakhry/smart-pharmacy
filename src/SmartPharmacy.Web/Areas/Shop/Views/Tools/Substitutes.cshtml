@@ -1,0 +1,41 @@
+@model SubstituteViewModel
+@{
+    ViewData["Title"] = "Substitute search";
+    ViewData["Crumb"] = "Health tools";
+}
+<div class="page-head">
+    <div>
+        <h1>Substitute search</h1>
+        <p>Enter a medicine name, company or active ingredient (for example “paracetamol”) to see products that contain it.</p>
+    </div>
+</div>
+<form class="glass sheet-tight mb-3" method="get" role="search">
+    <div class="toolbar">
+        <div class="grow input-icon">
+            <i class="bi bi-capsule" aria-hidden="true"></i>
+            <label for="q" class="visually-hidden">Medicine or ingredient</label>
+            <input id="q" name="q" value="@Model.Query" class="form-control" placeholder="Medicine, company or ingredient" autofocus />
+        </div>
+        <button class="btn btn-primary" type="submit">Find substitutes</button>
+    </div>
+</form>
+<div class="alert alert-info small"><i class="bi bi-info-circle" aria-hidden="true"></i> Products with the same active ingredient are not always interchangeable. Ask a pharmacist before switching.</div>
+
+@if (string.IsNullOrWhiteSpace(Model.Query))
+{
+    <div class="glass"><partial name="_EmptyState" model='new EmptyStateViewModel("bi-arrow-left-right", "Start with a medicine or ingredient", "Results show every product whose name, company or ingredients match.")' /></div>
+}
+else if (Model.Results.Count == 0)
+{
+    <div class="glass"><partial name="_EmptyState" model='new EmptyStateViewModel("bi-search", "No matches", $"No product matches “{Model.Query}”. Check the spelling or try the ingredient name.")' /></div>
+}
+else
+{
+    <p class="sp-muted">@Model.Results.Count result@(Model.Results.Count == 1 ? "" : "s") for “@Model.Query”</p>
+    <div class="product-grid">
+        @foreach (var p in Model.Results)
+        {
+            <partial name="_ProductCard" model="p" view-data='new ViewDataDictionary(ViewData) { ["From"] = "products" }' />
+        }
+    </div>
+}

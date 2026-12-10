@@ -1,0 +1,64 @@
+@model InventoryReportViewModel
+@{
+    var basePath = Model.IsAdmin ? "/Admin/Reports" : "/Pharmacy/Reports";
+    ViewData["Title"] = Model.ExpiringOnly ? "Expiry report" : "Stock report";
+    ViewData["Crumb"] = "Reports";
+    var qs = Context.Request.QueryString.Value;
+    string Tab(bool expiring) => $"{basePath}/Inventory?expiring={(expiring ? "true" : "false")}{(Model.PharmacyId is null ? "" : $"&pharmacyId={Model.PharmacyId}")}";
+}
+<div class="page-head">
+    <div>
+        <h1>@(Model.ExpiringOnly ? "Expiry report" : "Stock report")</h1>
+        <p>@(Model.ExpiringOnly ? $"Products that are expired or expire within {BusinessRules.ExpiryWarningDays} days." : "Every product with its stock level and value at current prices.")</p>
+    </div>
+    <div class="actions"><a class="btn btn-primary" href="@basePath/InventoryCsv@(qs)"><i class="bi bi-download" aria-hidden="true"></i>Download CSV</a></div>
+</div>
+
+<div class="d-flex gap-2 flex-wrap mb-3 align-items-center">
+    <nav class="chip-row" aria-label="Report type">
+        <a class="chip @(!Model.ExpiringOnly ? "active" : "")" href="@Tab(false)">All stock</a>
+        <a class="chip @(Model.ExpiringOnly ? "active" : "")" href="@Tab(true)">Expiring and expired</a>
+    </nav>
+    @if (Model.IsAdmin)
+    {
+        <form method="get" class="ms-auto">
+            <input type="hidden" name="expiring" value="@(Model.ExpiringOnly ? "true" : "false")" />
+            <label for="ph" class="visually-hidden">Pharmacy</label>
+            <select id="ph" name="pharmacyId" class="form-select w-auto" data-autosubmit>
+                <option value="">All pharmacies</option>
+                @foreach (var p in Model.Pharmacies) { <option value="@p.Id" selected="@(p.Id == Model.PharmacyId)">@p.Name</option> }
+            </select>
+        </form>
+    }
+</div>
+
+<section class="glass table-sheet">
+    @if (Model.Rows.Count == 0)
+    {
+        <partial name="_EmptyState" model='new EmptyStateViewModel(Model.ExpiringOnly ? "bi-calendar-check" : "bi-box-seam", Model.ExpiringOnly ? "Nothing is close to expiry" : "No products", Model.ExpiringOnly ? "Add expiry dates to products to track them here." : "No product has been added yet.")' />
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="table table-hover table-stack">
+                <thead><tr><th scope="col">Product</th><th scope="col">Category</th>@if (Model.IsAdmin) { <th scope="col">Pharmacy</th> }<th scope="col" class="text-end">Stock</th><th scope="col" class="text-end">Price</th><th scope="col" class="text-end">Value</th><th scope="col">Expiry</th></tr></thead>
+                <tbody>
+                    @foreach (var r in Model.Rows)
+                    {
+                        var badge = Fmt.ExpiryBadge(r.ExpiryDate);
+                        <tr>
+                            <td class="cell-primary"><div class="cell-main">@r.Name</div><div class="cell-sub">@r.Code, @r.Company</div></td>
+                            <td data-label="Category">@r.Category</td>
+                            @if (Model.IsAdmin) { <td data-label="Pharmacy">@r.PharmacyName</td> }
+                            <td class="text-end num" data-label="Stock">@r.StockQuantity</td>
+                            <td class="text-end num" data-label="Price">@Fmt.Money(r.Price)</td>
+                            <td class="text-end num" data-label="Value">@Fmt.Money(r.StockValue)</td>
+                            <td data-label="Expiry">@if (badge is { } b) { <span class="badge-tone tone-@b.Tone">@Fmt.Date(r.ExpiryDate)</span> } else { <span class="num">@Fmt.Date(r.ExpiryDate)</span> }</td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot><tr><th colspan="@(Model.IsAdmin ? 3 : 2)">Total</th><th class="text-end num">@Model.Rows.Sum(r => r.StockQuantity).ToString("N0")</th><th></th><th class="text-end num">@Fmt.Money(Model.Rows.Sum(r => r.StockValue))</th><th></th></tr></tfoot>
+            </table>
+        </div>
+    }
+</section>

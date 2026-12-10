@@ -1,0 +1,82 @@
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Medicines from pharmacies near you";
+    var signedIn = ViewData["SignedInHome"] as string;
+}
+<header class="public-nav glass">
+    <a class="sidebar-brand" href="/">
+        <img src="~/images/logo.png" alt="" />
+        <span>Smart Pharmacy</span>
+    </a>
+    <div class="links">
+        <button type="button" class="icon-btn theme-toggle" aria-label="Switch between light and dark mode" aria-pressed="false">
+            <i class="bi bi-moon-stars" aria-hidden="true"></i><i class="bi bi-sun" aria-hidden="true"></i>
+        </button>
+        @if (signedIn is not null)
+        {
+            <a class="btn btn-primary" href="@signedIn">Open my account</a>
+        }
+        else
+        {
+            <a class="btn btn-glass" href="/Account/PharmacyLogin">Pharmacy sign in</a>
+            <a class="btn btn-primary" href="/Account/Login">Sign in</a>
+        }
+    </div>
+</header>
+
+<main id="main" class="landing">
+    <section class="hero">
+        <div>
+            <h1>Order medicines from pharmacies near you.</h1>
+            <p class="lede">Browse stock from local pharmacies, compare substitutes by active ingredient, place an order, and follow each item until it reaches your door.</p>
+            <div class="hero-actions">
+                <a class="btn btn-primary btn-lg" href="/Account/Register"><i class="bi bi-person-plus" aria-hidden="true"></i>Create an account</a>
+                <a class="btn btn-glass btn-lg" href="/Shop/Pharmacies"><i class="bi bi-geo-alt" aria-hidden="true"></i>Find a pharmacy</a>
+            </div>
+        </div>
+        <div class="glass hero-pane" aria-label="Example order">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <strong style="color:var(--sp-heading)">Today’s order</strong>
+                <span class="sp-muted small">Medicare Hub Pharmacy, Cairo</span>
+            </div>
+            <div class="rx">
+                <img src="~/medicine_images/image5.jpg" alt="" />
+                <div><div class="t">Calpol 650 mg</div><div class="s">Strip of 15 tablets, qty 2</div></div>
+                <span class="badge-tone tone-success"><i class="bi bi-box-seam" aria-hidden="true"></i>Delivered</span>
+            </div>
+            <div class="rx">
+                <img src="~/medicine_images/image1.jpg" alt="" />
+                <div><div class="t">Dabur Honitus syrup</div><div class="s">200 ml bottle, qty 1</div></div>
+                <span class="badge-tone tone-warning"><i class="bi bi-truck" aria-hidden="true"></i>Out for delivery</span>
+            </div>
+            <div class="rx">
+                <img src="~/medicine_images/image6.jpg" alt="" />
+                <div><div class="t">Pulse oximeter</div><div class="s">Single device, qty 1</div></div>
+                <span class="badge-tone tone-info"><i class="bi bi-check2-circle" aria-hidden="true"></i>Confirmed</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="services" aria-label="What you can do">
+        <div class="glass service">
+            <i class="bi bi-bag-check" aria-hidden="true"></i>
+            <h3>Order and track</h3>
+            <p>Fill a cart from one or several pharmacies, check out once, and follow each item’s status. Invoices are ready to print.</p>
+        </div>
+        <div class="glass service">
+            <i class="bi bi-arrow-left-right" aria-hidden="true"></i>
+            <h3>Find substitutes</h3>
+            <p>Search by active ingredient to see other brands with the same compound, and use the symptom checker for a first orientation.</p>
+        </div>
+        <div class="glass service">
+            <i class="bi bi-shop" aria-hidden="true"></i>
+            <h3>Run your pharmacy</h3>
+            <p>Pharmacies manage medicines, stock and expiry dates, confirm orders, and export sales reports from their own panel.</p>
+        </div>
+    </section>
+</main>
+
+<footer class="public-foot">
+    <span>Smart Pharmacy</span>
+    <span>The symptom checker gives general information only. Ask a pharmacist or doctor for medical advice.</span>
+</footer>

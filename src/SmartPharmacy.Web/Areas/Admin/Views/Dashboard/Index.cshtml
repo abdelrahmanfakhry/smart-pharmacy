@@ -1,0 +1,77 @@
+@model AdminDashboardDto
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["Crumb"] = "Administration";
+    var monthly = System.Text.Json.JsonSerializer.Serialize(new { type = "line", money = true, label = "Revenue", labels = Model.MonthlyRevenue.Labels, values = Model.MonthlyRevenue.Values });
+    var byPharmacy = System.Text.Json.JsonSerializer.Serialize(new { type = "bar", money = true, label = "Revenue", labels = Model.RevenueByPharmacy.Labels, values = Model.RevenueByPharmacy.Values });
+}
+<div class="page-head">
+    <div>
+        <h1>Overview</h1>
+        <p>All pharmacies, customers and orders on Smart Pharmacy.</p>
+    </div>
+    <div class="actions">
+        <a class="btn btn-glass" href="/Admin/Reports/Sales"><i class="bi bi-graph-up" aria-hidden="true"></i>Sales report</a>
+        <a class="btn btn-primary" href="/Admin/Pharmacies/Create"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add pharmacy</a>
+    </div>
+</div>
+
+<div class="stats">
+    <partial name="_StatCard" model='new StatCardViewModel("Revenue", Fmt.Money(Model.Revenue), "bi-cash-stack", "success", "Cancelled lines excluded", "/Admin/Reports/Sales")' />
+    <partial name="_StatCard" model='new StatCardViewModel("Orders", Model.Orders.ToString("N0"), "bi-receipt", "info", $"{Model.StatusCounts[OrderStatus.Pending]} line(s) pending", "/Admin/Orders")' />
+    <partial name="_StatCard" model='new StatCardViewModel("Pharmacies", Model.Pharmacies.ToString("N0"), "bi-shop", "accent", null, "/Admin/Pharmacies")' />
+    <partial name="_StatCard" model='new StatCardViewModel("Customers", Model.Customers.ToString("N0"), "bi-people", "neutral", null, "/Admin/Customers")' />
+    <partial name="_StatCard" model='new StatCardViewModel("Products", Model.Products.ToString("N0"), "bi-capsule", "accent", $"{Model.Categories} active categories", "/Admin/Products")' />
+    <partial name="_StatCard" model='new StatCardViewModel("Stock alerts", (Model.Inventory.LowStock + Model.Inventory.ExpiringSoon + Model.Inventory.Expired).ToString("N0"), "bi-exclamation-triangle", "warning", $"{Model.Inventory.LowStock} low, {Model.Inventory.ExpiringSoon + Model.Inventory.Expired} expiring", "/Admin/Reports/Inventory?expiring=true")' />
+</div>
+
+<div class="grid-2 mb-3">
+    <section class="glass sheet" aria-labelledby="m-h">
+        <h2 id="m-h" class="h3">Revenue by month</h2>
+        <div class="chart-box"><canvas data-chart="@monthly" data-currency="@Fmt.Currency" role="img" aria-label="Revenue for the last 12 months"></canvas></div>
+    </section>
+    <section class="glass sheet" aria-labelledby="p-h">
+        <h2 id="p-h" class="h3">Revenue by pharmacy</h2>
+        <div class="chart-box"><canvas data-chart="@byPharmacy" data-currency="@Fmt.Currency" role="img" aria-label="Revenue per pharmacy"></canvas></div>
+    </section>
+</div>
+
+<div class="grid-2">
+    <section class="glass table-sheet" aria-labelledby="o-h">
+        <div class="sheet-header"><h2 id="o-h" class="h3">Recent order lines</h2><a href="/Admin/Orders">All orders</a></div>
+        <div class="table-scroll">
+            <table class="table table-hover table-stack">
+                <thead><tr><th scope="col">Order</th><th scope="col">Item</th><th scope="col">Pharmacy</th><th scope="col" class="text-end">Total</th><th scope="col">Status</th></tr></thead>
+                <tbody>
+                    @foreach (var o in Model.RecentOrders)
+                    {
+                        <tr>
+                            <td class="cell-primary"><div class="cell-main">#@o.OrderNumber</div><div class="cell-sub">@o.CustomerName, @Fmt.Date(o.PlacedAt)</div></td>
+                            <td data-label="Item">@o.ItemName × @o.Quantity</td>
+                            <td data-label="Pharmacy">@o.PharmacyCode</td>
+                            <td class="text-end num" data-label="Total">@Fmt.Money(o.LineTotal)</td>
+                            <td data-label="Status"><partial name="_StatusBadge" model="o.Status" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        @if (Model.RecentOrders.Count == 0) { <partial name="_EmptyState" model='new EmptyStateViewModel("bi-receipt", "No orders yet", "Orders appear here as customers place them.")' /> }
+    </section>
+    <div>
+        <section class="glass sheet" aria-labelledby="ph-h">
+            <div class="sheet-header"><h2 id="ph-h" class="h3">Newest pharmacies</h2><a href="/Admin/Pharmacies">Manage</a></div>
+            <ul class="list-plain">
+                @foreach (var p in Model.RecentPharmacies)
+                {
+                    <li class="list-row">
+                        <div class="grow"><a class="t d-block" href="/Admin/Pharmacies/Edit/@p.Id">@p.Name</a><div class="s">@p.Code, @(p.City ?? "No city"), @p.ProductCount products</div></div>
+                        @if (p.IsAdmin) { <span class="badge-tone tone-info">Admin</span> }
+                    </li>
+                }
+            </ul>
+        </section>
+        <partial name="_StockAlerts" model='(Model.LowStock, Model.Expiring, "/Admin/Products")' />
+    </div>
+</div>
+@section Scripts { <script src="~/lib/chartjs/chart.umd.js"></script> }

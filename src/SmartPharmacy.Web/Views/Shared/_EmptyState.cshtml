@@ -1,0 +1,10 @@
+@model EmptyStateViewModel
+<div class="empty">
+    <div class="empty-icon" aria-hidden="true"><i class="bi @Model.Icon"></i></div>
+    <h3>@Model.Title</h3>
+    <p>@Model.Message</p>
+    @if (Model.ActionText is not null && Model.ActionHref is not null)
+    {
+        <a class="btn btn-primary" href="@Model.ActionHref">@Model.ActionText</a>
+    }
+</div>

@@ -1,0 +1,110 @@
+@model OrderLinesViewModel
+@{
+    var basePath = Model.IsAdmin ? "/Admin/Orders" : "/Pharmacy/Orders";
+    ViewData["Title"] = "Orders";
+    ViewData["Crumb"] = "Sales";
+    var q = Model.Query;
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+    string FilterHref(string? status)
+    {
+        var parts = new List<string>();
+        if (status is not null) parts.Add("status=" + status);
+        if (!string.IsNullOrEmpty(q.Search)) parts.Add("search=" + Uri.EscapeDataString(q.Search));
+        return basePath + (parts.Count > 0 ? "?" + string.Join("&", parts) : "");
+    }
+}
+<div class="page-head">
+    <div>
+        <h1>@(Model.IsAdmin ? "All orders" : "Customer orders")</h1>
+        <p>Each row is one order line. @(Model.IsAdmin ? "Pharmacies update the status of their own lines; you can change any line." : "Update the status as you prepare and deliver each item.") Cancelling a line returns its units to stock.</p>
+    </div>
+    <div class="actions">
+        <span class="badge-tone tone-success fs-6 px-3 py-2">Revenue: @Fmt.Money(Model.Page.Revenue)</span>
+    </div>
+</div>
+
+<nav class="chip-row mb-3" aria-label="Filter by status">
+    <a class="chip @(Model.StatusCode is null ? "active" : "")" href="@FilterHref(null)" aria-current="@(Model.StatusCode is null ? "page" : null)">All <span class="n">@Model.TotalLines</span></a>
+    @foreach (var (status, count) in Model.Page.StatusCounts)
+    {
+        var active = Model.StatusCode == status.ToCode();
+        <a class="chip @(active ? "active" : "")" href="@FilterHref(status.ToCode())" aria-current="@(active ? "page" : null)">@status.ToLabel() <span class="n">@count</span></a>
+    }
+</nav>
+
+<section class="glass table-sheet">
+    <form method="get" class="toolbar toolbar-wrap" role="search" data-table="orders-table">
+        @if (Model.StatusCode is not null) { <input type="hidden" name="status" value="@Model.StatusCode" /> }
+        <div class="grow input-icon">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <label for="o-search" class="visually-hidden">Search orders</label>
+            <input id="o-search" name="search" value="@q.Search" class="form-control" placeholder="Order number, customer, email or item@(Model.IsAdmin ? ", pharmacy" : "")" />
+        </div>
+        <button type="submit" class="btn btn-glass">Search</button>
+    </form>
+
+    @if (Model.Page.Lines.TotalCount == 0)
+    {
+        <partial name="_EmptyState" model='new EmptyStateViewModel("bi-receipt", "No order lines", Model.StatusCode is null && string.IsNullOrEmpty(q.Search) ? "Orders placed by customers will appear here." : "No order line matches these filters.")' />
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="table table-hover table-stack" id="orders-table">
+                <thead>
+                    <tr>
+                        <partial name="_SortHeader" model='new SortHeaderViewModel("Order", "date", q.Sort ?? "date", q.Sort is null ? true : q.Descending)' />
+                        <partial name="_SortHeader" model='new SortHeaderViewModel("Customer", "customer", q.Sort, q.Descending)' />
+                        <th scope="col">Item</th>
+                        @if (Model.IsAdmin) { <th scope="col">Pharmacy</th> }
+                        <partial name="_SortHeader" model='new SortHeaderViewModel("Total", "total", q.Sort, q.Descending, "text-end")' />
+                        <partial name="_SortHeader" model='new SortHeaderViewModel("Status", "status", q.Sort, q.Descending)' />
+                        <th scope="col">Update</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var o in Model.Page.Lines.Items)
+                    {
+                        <tr>
+                            <td class="cell-primary"><div class="cell-main">#@o.OrderNumber</div><div class="cell-sub">@Fmt.DateTime(o.PlacedAt)</div></td>
+                            <td data-label="Customer">
+                                <div>@o.CustomerName</div>
+                                <div class="cell-sub"><a href="mailto:@o.CustomerEmail">@o.CustomerEmail</a>@if (o.CustomerPhone is not null) { <text>, <a href="tel:@o.CustomerPhone">@o.CustomerPhone</a></text> }</div>
+                                <div class="cell-sub">@o.DeliveryAddress</div>
+                            </td>
+                            <td data-label="Item"><div>@o.ItemName</div><div class="cell-sub num">@o.Quantity × @Fmt.Money(o.UnitPrice)</div></td>
+                            @if (Model.IsAdmin) { <td data-label="Pharmacy">@o.PharmacyName <span class="cell-sub">(@o.PharmacyCode)</span></td> }
+                            <td class="text-end num fw-semibold" data-label="Total">@Fmt.Money(o.LineTotal)</td>
+                            <td data-label="Status"><partial name="_StatusBadge" model="o.Status" /></td>
+                            <td class="actions-cell" data-label="Update">
+                                <div class="d-flex gap-2 justify-content-end align-items-center">
+                                    <form method="post" action="@basePath/UpdateStatus/@o.Id" class="d-flex gap-2" data-confirm-tone="primary">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                        <label class="visually-hidden" for="st-@o.Id">New status for order line @o.Id</label>
+                                        <select id="st-@o.Id" name="status" class="form-select form-select-sm w-auto">
+                                            @foreach (var s in OrderStatusExtensions.All)
+                                            {
+                                                <option value="@s.ToCode()" selected="@(s == o.Status)">@s.ToLabel()</option>
+                                            }
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                                    </form>
+                                    @if (Model.IsAdmin)
+                                    {
+                                        <form method="post" action="@basePath/Delete/@o.Id" data-confirm="This deletes the line from order #@o.OrderNumber. If it was not cancelled, its units go back to stock." data-confirm-title="Delete this order line?" data-confirm-ok="Delete line">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                            <button type="submit" class="btn btn-sm btn-danger-soft" aria-label="Delete order line @o.Id"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model='PagerViewModel.From(Model.Page.Lines, "order lines")' />
+    }
+</section>

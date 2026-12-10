@@ -1,0 +1,2 @@
+@model OrderStatus
+<span class="badge-tone tone-@DisplayFormatter.StatusTone(Model)"><i class="bi @DisplayFormatter.StatusIcon(Model)" aria-hidden="true"></i>@Model.ToLabel()</span>

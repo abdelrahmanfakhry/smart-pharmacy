@@ -1,0 +1,98 @@
+@model ShopHomeViewModel
+@{
+    ViewData["Title"] = "Home";
+    ViewData["Crumb"] = "Customer area";
+    var hour = Fmt.ToLocal(DateTime.UtcNow).Hour;
+    var greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+}
+<div class="page-head">
+    <div>
+        <h1>@greeting, @Model.CustomerName</h1>
+        <p>Search the catalogue, or start from a category below.</p>
+    </div>
+</div>
+
+<form class="glass sheet-tight mb-4" method="get" action="/Shop/Products" role="search">
+    <div class="toolbar">
+        <div class="grow input-icon">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <label for="home-search" class="visually-hidden">Search medicines</label>
+            <input id="home-search" name="search" class="form-control" placeholder="Medicine, company, ingredient or pharmacy" />
+        </div>
+        <button class="btn btn-primary" type="submit">Search</button>
+    </div>
+</form>
+
+<section class="mb-4" aria-labelledby="cat-h">
+    <div class="sheet-header"><h2 id="cat-h">Shop by category</h2><a href="/Shop/Products">All products</a></div>
+    <div class="category-strip">
+        @foreach (var c in Model.Categories)
+        {
+            <a class="category-tile" href="/Shop/Products?type=@Uri.EscapeDataString(c.Slug)">
+                <img src="@DisplayFormatter.ImageUrl(c.ImagePath)" alt="" loading="lazy" />
+                <span>@c.Name<small>@c.ProductCount product@(c.ProductCount == 1 ? "" : "s")</small></span>
+            </a>
+        }
+    </div>
+</section>
+
+<div class="grid-2">
+    <section aria-labelledby="feat-h">
+        <div class="sheet-header"><h2 id="feat-h">Featured products</h2></div>
+        @if (Model.Featured.Count == 0)
+        {
+            <div class="glass"><partial name="_EmptyState" model='new EmptyStateViewModel("bi-capsule", "No products yet", "Pharmacies have not listed any products in stock.")' /></div>
+        }
+        else
+        {
+            <div class="product-grid">
+                @foreach (var p in Model.Featured)
+                {
+                    <partial name="_ProductCard" model="p" view-data='new ViewDataDictionary(ViewData) { ["From"] = "dashboard" }' />
+                }
+            </div>
+        }
+    </section>
+
+    <aside>
+        <section class="glass sheet" aria-labelledby="orders-h">
+            <div class="sheet-header"><h2 id="orders-h" class="h3">Recent orders</h2><a href="/Shop/Orders">View all</a></div>
+            @if (Model.RecentOrders.Count == 0)
+            {
+                <p class="sp-muted mb-0">You have not placed an order yet.</p>
+            }
+            else
+            {
+                <ul class="list-plain">
+                    @foreach (var o in Model.RecentOrders)
+                    {
+                        <li class="list-row">
+                            <div class="grow">
+                                <div class="t">Order #@o.OrderNumber</div>
+                                <div class="s">@Fmt.Date(o.PlacedAt), @o.ItemCount item@(o.ItemCount == 1 ? "" : "s"), @Fmt.Money(o.Total)</div>
+                            </div>
+                            <partial name="_StatusBadge" model="o.OverallStatus" />
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <section class="glass sheet" aria-labelledby="tools-h">
+            <h2 id="tools-h" class="h3 mb-3">Health tools</h2>
+            <ul class="list-plain">
+                <li class="list-row"><i class="bi bi-geo-alt fs-5" style="color:var(--sp-teal)" aria-hidden="true"></i><a class="grow" href="/Shop/Pharmacies">Find the nearest pharmacy</a></li>
+                <li class="list-row"><i class="bi bi-arrow-left-right fs-5" style="color:var(--sp-teal)" aria-hidden="true"></i><a class="grow" href="/Shop/Tools/Substitutes">Look up substitutes by ingredient</a></li>
+                <li class="list-row"><i class="bi bi-clipboard2-pulse fs-5" style="color:var(--sp-teal)" aria-hidden="true"></i><a class="grow" href="/Shop/Tools/Predictor">Check symptoms</a></li>
+            </ul>
+        </section>
+
+        @foreach (var a in Model.Articles)
+        {
+            <article class="glass sheet">
+                <h2 class="h3">@a.Title</h2>
+                <p class="mb-0 sp-muted">@a.Content</p>
+            </article>
+        }
+    </aside>
+</div>

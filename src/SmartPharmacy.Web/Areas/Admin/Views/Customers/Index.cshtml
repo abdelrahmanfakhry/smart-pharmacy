@@ -1,0 +1,65 @@
+@model PagedResult<CustomerDto>
+@{
+    ViewData["Title"] = "Customers";
+    ViewData["Crumb"] = "Directory";
+    var q = (ListQuery)ViewData["Query"]!;
+}
+<div class="page-head">
+    <div>
+        <h1>Customers</h1>
+        <p>Registered customer accounts. Customers with orders cannot be deleted, so sales records stay complete.</p>
+    </div>
+</div>
+<section class="glass table-sheet">
+    <form method="get" class="toolbar toolbar-wrap" role="search" data-table="cu-table">
+        <div class="grow input-icon">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <label for="cu-s" class="visually-hidden">Search customers</label>
+            <input id="cu-s" name="search" value="@q.Search" class="form-control" placeholder="Name, username, email, phone or city" />
+        </div>
+        <button type="submit" class="btn btn-glass">Search</button>
+    </form>
+    @if (Model.TotalCount == 0)
+    {
+        <partial name="_EmptyState" model='new EmptyStateViewModel("bi-people", "No customers found", string.IsNullOrEmpty(q.Search) ? "Customers appear here after they register." : "No customer matches this search.")' />
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="table table-hover table-stack" id="cu-table">
+                <thead>
+                    <tr>
+                        <partial name="_SortHeader" model='new SortHeaderViewModel("Customer", "name", q.Sort, q.Descending)' />
+                        <partial name="_SortHeader" model='new SortHeaderViewModel("Email", "email", q.Sort, q.Descending)' />
+                        <partial name="_SortHeader" model='new SortHeaderViewModel("City", "city", q.Sort, q.Descending)' />
+                        <th scope="col" class="text-end">Orders</th>
+                        <th scope="col" class="text-end">Spent</th>
+                        <partial name="_SortHeader" model='new SortHeaderViewModel("Joined", "joined", q.Sort, q.Descending)' />
+                        <th scope="col"><span class="visually-hidden">Actions</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var c in Model.Items)
+                    {
+                        <tr>
+                            <td class="cell-primary"><a class="cell-main d-block text-decoration-none" href="/Admin/Customers/Edit/@c.Id">@c.FirstName @c.LastName</a><div class="cell-sub">@@@c.Username@(c.Phone is null ? "" : $", {c.Phone}")</div></td>
+                            <td data-label="Email">@c.Email</td>
+                            <td data-label="City">@(c.City ?? "—")</td>
+                            <td class="text-end num" data-label="Orders">@c.OrderCount</td>
+                            <td class="text-end num" data-label="Spent">@Fmt.Money(c.TotalSpent)</td>
+                            <td data-label="Joined" class="num">@Fmt.Date(c.CreatedAt)</td>
+                            <td class="actions-cell">
+                                <a class="btn btn-sm btn-glass" href="/Admin/Customers/Edit/@c.Id" aria-label="Edit @c.FirstName @c.LastName"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                                <form method="post" action="/Admin/Customers/Delete/@c.Id" class="d-inline" data-confirm="@c.Email will be deleted with their health profile. Customers with orders cannot be deleted." data-confirm-title="Delete this customer?" data-confirm-ok="Delete customer">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-danger-soft" disabled="@(c.OrderCount > 0)" aria-label="Delete @c.Email" title="@(c.OrderCount > 0 ? "Has orders, cannot be deleted" : "Delete")"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model='PagerViewModel.From(Model, "customers")' />
+    }
+</section>
