@@ -72,7 +72,7 @@ jobs:
           ConnectionStrings__DefaultConnection: Server=localhost,1433;Database=SmartPharmacy_App;User Id=sa;Password=${{ env.SA_PASSWORD }};TrustServerCertificate=True
           Database__SeedLegacySampleData: "true"
         run: |
-          dotnet run --project src/SmartPharmacy.Web --no-build -c Release > app.log 2>&1 &
+          dotnet run --project src/SmartPharmacy.Web --no-build --no-launch-profile -c Release > app.log 2>&1 &
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:5080/ >/dev/null && break; sleep 2; done
           bash .github/scripts/smoke.sh http://127.0.0.1:5080
 

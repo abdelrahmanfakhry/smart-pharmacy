@@ -80,7 +80,7 @@ public sealed class InMemoryDatabase
 
     private static IEnumerable<object> NewChildren(object e) => e switch
     {
-        Order o => o.Items.Cast<object>().Append(o.Customer).Where(x => x is not null),
+        Order o => o.Items.Cast<object?>().Append(o.Customer).Where(x => x is not null)!,
         OrderItem i => new object?[] { i.Product, i.Pharmacy, i.Order }.Where(x => x is not null)!,
         Product p => new object?[] { p.Pharmacy, p.Category }.Where(x => x is not null)!,
         StockMovement m => new object?[] { m.Product }.Where(x => x is not null)!,
