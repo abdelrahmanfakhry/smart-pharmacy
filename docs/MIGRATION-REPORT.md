@@ -17,11 +17,15 @@ in `legacy/php/`.
 | 43 business-rule tests | Done, 43/43 passing (in-memory data layer) |
 | Every page opened as customer, pharmacy and admin at 360–1920 px in both themes | Done, no server errors, no horizontal overflow |
 | End-to-end flows in a browser (register, cart, checkout, invoice, status change, stock return, CSRF, category CRUD, theme persistence) | Done |
-| `SmartPharmacy.Data` (EF Core) compiled | **Not done**: nuget.org was blocked in the build environment, so EF Core could not be restored |
-| Migration applied to a real SQL Server, T-SQL scripts executed | **Not done**: no SQL Server in the build environment |
+| Whole solution (incl. `SmartPharmacy.Data`) built and `dotnet test` with real xUnit | Done in GitHub Actions: 43/43 passing |
+| Hand-written migration matches the model (`has-pending-model-changes`) | Done in CI: no pending changes |
+| EF Core migration applied to SQL Server 2022 | Done in CI |
+| T-SQL scripts 01–05 run on SQL Server 2022 (schema + legacy import) | Done in CI: every row count matches (17 products, 7 order lines → 5 orders, …) |
+| App started on SQL Server with sample data; every main page requested per role | Done in CI: all 200; cross-role → 403; other pharmacy's product / other customer's invoice → 404 |
 
 The EF Core migration (`20261210120000_InitialCreate`) and its model snapshot were written by hand from
-the Fluent API configuration, because `dotnet ef migrations add` could not run. On your machine, run:
+the Fluent API configuration, because `dotnet ef migrations add` could not run in the build sandbox.
+CI (`.github/workflows/ci.yml`) confirms they match the model. To re-check locally:
 
 ```
 dotnet build
@@ -171,11 +175,11 @@ Environment: Ubuntu 24.04, .NET SDK 10.0.115. nuget.org blocked; no SQL Server.
    the units return to stock with a history entry; POST without an anti-forgery token → 400; admin
    creates and deletes a category through the confirmation dialog; theme choice survives a reload.
 
-What still needs a machine with SQL Server and nuget.org:
+5. **CI on GitHub Actions** (every push to `main` / `dotnet-migration` and every pull request): restore and
+   build the full solution, run xUnit, start SQL Server 2022 in Docker, check the migration against the model,
+   apply it, run all five T-SQL scripts, then start the app on SQL Server with the sample data and request
+   every main page as each role (`.github/scripts/smoke.sh`). All steps pass.
 
-- `dotnet build` of the whole solution and `dotnet test`.
-- First run against SQL Server (applies the migration and seeds sample data in Development).
-- Optional: run `database/sqlserver/02-05` in SSMS against an empty database to rehearse the data import.
-- Query translation: LINQ in the services was written for EF Core's SQL Server provider (projections,
-  `GroupBy` with aggregates, `Contains`) but has only been executed with LINQ-to-objects. Searches on SQL
-  Server are case-insensitive (default collation); the in-memory tests are case-sensitive.
+Still not covered automatically: the browser-level checks in steps 3–4 (layout, JavaScript, themes) were
+run against the in-memory data layer, and form submissions other than sign-in are exercised on SQL Server
+only through the business services, not through the UI.

@@ -87,12 +87,12 @@ Change them before any real use. For a database without sample data, set `Databa
 5. Copy uploaded images: `legacy/php/medicine_images/*` → `src/SmartPharmacy.Web/wwwroot/medicine_images/`
    and `legacy/php/images/*` → `wwwroot/images/` (the repository copies are already there).
 
-## Tests
+## Tests and CI
 
 ```
 dotnet test
 ```
-43 tests cover sign-in and the legacy password upgrade, ordering and stock, status changes, pharmacy data
+`.github/workflows/ci.yml` builds the solution, runs the tests, applies the migration and the T-SQL import scripts on SQL Server 2022, and smoke-tests every page on each push. The 43 tests cover sign-in and the legacy password upgrade, ordering and stock, status changes, pharmacy data
 isolation, inventory, categories, pharmacies, customers, reports and CSV escaping, dashboards, the
 symptom checker and the catalogue. They run the real business services against an in-memory data layer
 loaded with the PHP project's sample data.
