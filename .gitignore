@@ -10,3 +10,13 @@ Thumbs.db
 desktop.ini
 .DS_Store
 .vscode/
+
+# .NET
+bin/
+obj/
+.vs/
+*.user
+TestResults/
+src/SmartPharmacy.Web/wwwroot/uploads/**/*
+!src/SmartPharmacy.Web/wwwroot/uploads/**/.gitkeep
+appsettings.Local.json

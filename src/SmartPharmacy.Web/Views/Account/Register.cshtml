@@ -1,0 +1,37 @@
+@model RegisterViewModel
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Create an account";
+}
+<main id="main" class="auth">
+    <div class="glass auth-shell" style="width:min(1120px,100%)">
+        <partial name="_AuthAside" model='("Create your account", "One account lets you order from every pharmacy on Smart Pharmacy.", new[] { "Your address is used for delivery", "Health details are optional and only visible to you", "You can change everything later in your profile" })' />
+        <section class="auth-form">
+            <div class="auth-links">
+                <a href="/">Home page</a>
+                <a href="/Account/Login">Already registered? Sign in</a>
+            </div>
+            <h2>Create your account</h2>
+            <p class="sub">Fields marked with * are required.</p>
+
+            <form method="post" asp-action="Register" novalidate>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                <div class="form-grid">
+                    <div><label asp-for="FirstName" class="form-label">First name<span class="req">*</span></label><input asp-for="FirstName" class="form-control" autocomplete="given-name" /><span asp-validation-for="FirstName"></span></div>
+                    <div><label asp-for="LastName" class="form-label">Last name<span class="req">*</span></label><input asp-for="LastName" class="form-control" autocomplete="family-name" /><span asp-validation-for="LastName"></span></div>
+                    <div><label asp-for="Username" class="form-label">Username<span class="req">*</span></label><input asp-for="Username" class="form-control" autocomplete="username" /><span asp-validation-for="Username"></span></div>
+                    <div><label asp-for="Email" class="form-label">Email address<span class="req">*</span></label><input asp-for="Email" class="form-control" autocomplete="email" /><span asp-validation-for="Email"></span></div>
+                    <div><label asp-for="Password" class="form-label">Password<span class="req">*</span></label><input asp-for="Password" class="form-control" autocomplete="new-password" aria-describedby="pw-help" /><div id="pw-help" class="form-text">At least 6 characters.</div><span asp-validation-for="Password"></span></div>
+                    <div><label asp-for="ConfirmPassword" class="form-label">Confirm password<span class="req">*</span></label><input asp-for="ConfirmPassword" class="form-control" autocomplete="new-password" /><span asp-validation-for="ConfirmPassword"></span></div>
+                    <div><label asp-for="Phone" class="form-label"></label><input asp-for="Phone" class="form-control" autocomplete="tel" /><span asp-validation-for="Phone"></span></div>
+                    <div><label asp-for="City" class="form-label"></label><input asp-for="City" class="form-control" autocomplete="address-level2" /></div>
+                    <div><label asp-for="Country" class="form-label"></label><input asp-for="Country" class="form-control" autocomplete="country-name" /></div>
+                    <div><label asp-for="ZipCode" class="form-label"></label><input asp-for="ZipCode" class="form-control" autocomplete="postal-code" /></div>
+                    <div class="span-2"><label asp-for="Address" class="form-label">Delivery address</label><textarea asp-for="Address" class="form-control" rows="2" autocomplete="street-address" placeholder="Street, building, floor"></textarea></div>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg w-100 mt-4">Create account</button>
+            </form>
+        </section>
+    </div>
+</main>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

@@ -1,0 +1,57 @@
+@model StockHistoryViewModel
+@{
+    var basePath = Me.IsAdmin ? "/Admin/Products" : "/Pharmacy/Inventory";
+    ViewData["Title"] = Model.Product is null ? "Stock history" : $"Stock history: {Model.Product.Name}";
+    ViewData["Crumb"] = Me.IsAdmin ? "Catalogue" : "Inventory";
+}
+<div class="page-head">
+    <div>
+        <h1>@(Model.Product is null ? "Stock history" : Model.Product.Name)</h1>
+        <p>@(Model.Product is null ? "Every change to stock: opening stock, sales, cancellations, edits and manual adjustments." : $"{Model.Product.Code}, {Model.Product.StockQuantity} units in stock now.")</p>
+    </div>
+    <div class="actions">
+        @if (Model.Product is not null)
+        {
+            <a class="btn btn-glass" href="@basePath/History">All products</a>
+            <a class="btn btn-primary" href="@basePath/Edit/@Model.Product.Id">Edit product</a>
+        }
+    </div>
+</div>
+<section class="glass table-sheet">
+    @if (Model.Movements.TotalCount == 0)
+    {
+        <partial name="_EmptyState" model='new EmptyStateViewModel("bi-clock-history", "No stock changes yet", "Stock changes are recorded here from now on.")' />
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="table table-stack">
+                <thead><tr><th scope="col">When</th>@if (Model.Product is null) { <th scope="col">Product</th> }<th scope="col">Type</th><th scope="col" class="text-end">Change</th><th scope="col" class="text-end">Balance</th><th scope="col">By</th></tr></thead>
+                <tbody>
+                    @foreach (var m in Model.Movements.Items)
+                    {
+                        var label = m.Type switch
+                        {
+                            StockMovementType.InitialStock => "Opening stock",
+                            StockMovementType.ManualAdjustment => "Manual adjustment",
+                            StockMovementType.ProductEdit => "Edited on product form",
+                            StockMovementType.Sale => "Sold",
+                            StockMovementType.SaleCancelled => "Order cancelled (returned)",
+                            StockMovementType.SaleRestored => "Cancelled order re-opened",
+                            _ => m.Type.ToString()
+                        };
+                        <tr>
+                            <td class="cell-primary"><span class="num">@Fmt.DateTime(m.CreatedAt)</span></td>
+                            @if (Model.Product is null) { <td data-label="Product">@m.ProductName <span class="cell-sub">(@m.ProductCode)</span></td> }
+                            <td data-label="Type"><div>@label</div>@if (!string.IsNullOrEmpty(m.Note)) { <div class="cell-sub">@m.Note</div> }</td>
+                            <td class="text-end num fw-semibold" data-label="Change" style="color:@(m.QuantityChange < 0 ? "var(--sp-danger)" : "var(--sp-success)")">@(m.QuantityChange > 0 ? "+" : "")@m.QuantityChange</td>
+                            <td class="text-end num" data-label="Balance">@m.BalanceAfter</td>
+                            <td data-label="By" class="cell-sub">@m.PerformedBy</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <partial name="_Pager" model='PagerViewModel.From(Model.Movements, "changes")' />
+    }
+</section>

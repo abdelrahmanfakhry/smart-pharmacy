@@ -1,0 +1,58 @@
+@using Microsoft.AspNetCore.Html
+@model string
+@{
+    var controller = ViewContext.RouteData.Values["controller"] as string ?? string.Empty;
+    var action = ViewContext.RouteData.Values["action"] as string ?? string.Empty;
+    var cartCount = ViewData["CartCount"] as int? ?? 0;
+
+    bool Is(string c, string? a = null) =>
+        string.Equals(controller, c, StringComparison.OrdinalIgnoreCase)
+        && (a is null || string.Equals(action, a, StringComparison.OrdinalIgnoreCase));
+
+    IHtmlContent Link(string href, string icon, string label, bool active, int? count = null) =>
+        new HtmlString($"<li><a class=\"sidebar-link{(active ? " active" : "")}\" href=\"{href}\"{(active ? " aria-current=\"page\"" : "")} title=\"{System.Net.WebUtility.HtmlEncode(label)}\"><i class=\"bi {icon}\" aria-hidden=\"true\"></i><span class=\"sidebar-label\">{System.Net.WebUtility.HtmlEncode(label)}</span>{(count is > 0 ? $"<span class=\"count\">{count}</span>" : "")}</a></li>");
+}
+<ul class="sidebar-nav">
+    @if (Me.IsCustomer)
+    {
+        @Link("/Shop", "bi-grid-1x2", "Home", Is("Dashboard"))
+        @Link("/Shop/Products", "bi-capsule", "Products", Is("Products"))
+        @Link("/Shop/Cart", "bi-bag", "Cart", Is("Cart"), cartCount)
+        @Link("/Shop/Orders", "bi-receipt", "My orders", Is("Orders"))
+        <li class="sidebar-group">Health tools</li>
+        @Link("/Shop/Pharmacies", "bi-geo-alt", "Find a pharmacy", Is("Pharmacies"))
+        @Link("/Shop/Tools/Substitutes", "bi-arrow-left-right", "Substitute search", Is("Tools", "Substitutes"))
+        @Link("/Shop/Tools/Predictor", "bi-clipboard2-pulse", "Symptom checker", Is("Tools", "Predictor"))
+        <li class="sidebar-group">Account</li>
+        @Link("/Shop/Profile", "bi-person", "Profile", Is("Profile"))
+    }
+    else if (Me.IsPharmacy)
+    {
+        @Link("/Pharmacy", "bi-grid-1x2", "Dashboard", Is("Dashboard"))
+        <li class="sidebar-group">Inventory</li>
+        @Link("/Pharmacy/Inventory", "bi-box-seam", "Medicines", Is("Inventory", "Index"))
+        @Link("/Pharmacy/Inventory/Create", "bi-plus-square", "Add medicine", Is("Inventory", "Create"))
+        @Link("/Pharmacy/Inventory/History", "bi-clock-history", "Stock history", Is("Inventory", "History"))
+        <li class="sidebar-group">Sales</li>
+        @Link("/Pharmacy/Orders", "bi-receipt", "Orders", Is("Orders"))
+        @Link("/Pharmacy/Reports/Sales", "bi-graph-up", "Sales report", Is("Reports", "Sales"))
+        @Link("/Pharmacy/Reports/Inventory", "bi-clipboard-data", "Stock and expiry", Is("Reports", "Inventory"))
+        <li class="sidebar-group">Account</li>
+        @Link("/Pharmacy/Profile", "bi-shop", "Pharmacy profile", Is("Profile"))
+    }
+    else if (Me.IsAdmin)
+    {
+        @Link("/Admin", "bi-grid-1x2", "Dashboard", Is("Dashboard"))
+        <li class="sidebar-group">Directory</li>
+        @Link("/Admin/Pharmacies", "bi-shop", "Pharmacies", Is("Pharmacies"))
+        @Link("/Admin/Customers", "bi-people", "Customers", Is("Customers"))
+        <li class="sidebar-group">Catalogue</li>
+        @Link("/Admin/Products", "bi-capsule", "Products", Is("Products", "Index") || Is("Products", "Edit"))
+        @Link("/Admin/Categories", "bi-tags", "Categories", Is("Categories"))
+        @Link("/Admin/Products/History", "bi-clock-history", "Stock history", Is("Products", "History"))
+        <li class="sidebar-group">Sales</li>
+        @Link("/Admin/Orders", "bi-receipt", "Orders", Is("Orders"))
+        @Link("/Admin/Reports/Sales", "bi-graph-up", "Sales report", Is("Reports", "Sales"))
+        @Link("/Admin/Reports/Inventory", "bi-clipboard-data", "Stock and expiry", Is("Reports", "Inventory"))
+    }
+</ul>

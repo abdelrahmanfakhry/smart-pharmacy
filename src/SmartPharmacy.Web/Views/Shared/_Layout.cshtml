@@ -1,0 +1,97 @@
+@{
+    var theme = Context.Request.Cookies["sp-theme"] is "dark" or "light" ? Context.Request.Cookies["sp-theme"] : null;
+    var area = ViewContext.RouteData.Values["area"] as string ?? string.Empty;
+    var cartCount = ViewData["CartCount"] as int? ?? 0;
+    var initials = string.Concat((Me.DisplayName ?? "?").Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(w => char.ToUpperInvariant(w[0])));
+    var roleLabel = Me.IsAdmin ? "Administrator" : Me.IsPharmacy ? "Pharmacy" : "Customer";
+    var homeUrl = Me.IsAdmin ? "/Admin" : Me.IsPharmacy ? "/Pharmacy" : "/Shop";
+}
+<!DOCTYPE html>
+<html lang="en" data-theme="@theme">
+<head>
+    <partial name="_Head" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="sp-backdrop" aria-hidden="true"></div>
+
+    <div class="app">
+        <nav class="sidebar glass" id="sidebar" aria-label="Main navigation">
+            <a class="sidebar-brand" href="@homeUrl">
+                <img src="~/images/logo.png" alt="" />
+                <span>Smart Pharmacy<small>@roleLabel</small></span>
+            </a>
+            <partial name="_SidebarNav" model="area" />
+            <div class="sidebar-foot">
+                <button type="button" class="sidebar-link w-100 border-0 bg-transparent sidebar-toggle-desktop" aria-expanded="true" aria-controls="sidebar">
+                    <i class="bi bi-layout-sidebar-inset" aria-hidden="true"></i><span class="sidebar-label">Collapse menu</span>
+                </button>
+            </div>
+        </nav>
+        <div class="scrim" aria-hidden="true"></div>
+
+        <div class="main">
+            <header class="topbar glass">
+                <button type="button" class="icon-btn sidebar-toggle-mobile" aria-label="Open menu" aria-expanded="false" aria-controls="sidebar">
+                    <i class="bi bi-list" aria-hidden="true"></i>
+                </button>
+                <div class="topbar-title">
+                    @if (ViewData["Crumb"] is string crumb)
+                    {
+                        <div class="crumb">@crumb</div>
+                    }
+                    <div class="h1 fs-6 fw-semibold m-0 text-truncate" style="color:var(--sp-heading)">@ViewData["Title"]</div>
+                </div>
+                <div class="topbar-actions">
+                    @if (Me.IsCustomer)
+                    {
+                        <a class="icon-btn" href="/Shop/Products" aria-label="Search products"><i class="bi bi-search" aria-hidden="true"></i></a>
+                        <a class="icon-btn" href="/Shop/Cart" aria-label="Cart, @cartCount items">
+                            <i class="bi bi-bag" aria-hidden="true"></i>
+                            <span class="dot" data-cart-count hidden="@(cartCount == 0)">@cartCount</span>
+                        </a>
+                    }
+                    else
+                    {
+                        <partial name="_Notifications" />
+                    }
+                    <button type="button" class="icon-btn theme-toggle" aria-label="Switch between light and dark mode" aria-pressed="false">
+                        <i class="bi bi-moon-stars" aria-hidden="true"></i><i class="bi bi-sun" aria-hidden="true"></i>
+                    </button>
+                    <div class="dropdown">
+                        <button type="button" class="user-chip btn p-0 pe-2" data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu">
+                            <span class="avatar" aria-hidden="true">@initials</span>
+                            <span class="name">@Me.DisplayName</span>
+                            <i class="bi bi-chevron-down small" aria-hidden="true"></i>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end">
+                            <li><h6 class="dropdown-header">@Me.Email</h6></li>
+                            @if (!Me.IsAdmin)
+                            {
+                                <li><a class="dropdown-item" href="@(Me.IsCustomer ? "/Shop/Profile" : "/Pharmacy/Profile")"><i class="bi bi-person-circle" aria-hidden="true"></i>Profile and password</a></li>
+                            }
+                            <li><a class="dropdown-item" href="/"><i class="bi bi-house" aria-hidden="true"></i>Public home page</a></li>
+                            <li><hr class="dropdown-divider" /></li>
+                            <li>
+                                <form method="post" action="/Account/Logout">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="dropdown-item" data-no-busy><i class="bi bi-box-arrow-right" aria-hidden="true"></i>Sign out</button>
+                                </form>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+            </header>
+
+            <main id="main" tabindex="-1">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <partial name="_Flash" />
+    <partial name="_Scripts" />
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

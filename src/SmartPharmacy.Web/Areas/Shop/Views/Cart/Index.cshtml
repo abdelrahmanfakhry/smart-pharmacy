@@ -1,0 +1,83 @@
+@model CartDto
+@{
+    ViewData["Title"] = "Cart";
+    ViewData["Crumb"] = "Customer area";
+}
+<div class="page-head">
+    <div>
+        <h1>Your cart</h1>
+        <p>@(Model.IsEmpty ? "Your cart is empty." : $"{Model.TotalUnits} unit{(Model.TotalUnits == 1 ? "" : "s")} from {Model.Lines.Select(l => l.PharmacyName).Distinct().Count()} pharmac{(Model.Lines.Select(l => l.PharmacyName).Distinct().Count() == 1 ? "y" : "ies")}.")</p>
+    </div>
+    <div class="actions"><a class="btn btn-glass" href="/Shop/Products"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add more products</a></div>
+</div>
+
+@if (Model.IsEmpty)
+{
+    <div class="glass"><partial name="_EmptyState" model='new EmptyStateViewModel("bi-bag", "Your cart is empty", "Add medicines from the catalogue or a pharmacy store, then come back here to place your order.", "Browse products", "/Shop/Products")' /></div>
+}
+else
+{
+    <div class="grid-2">
+        <section class="glass table-sheet" aria-label="Cart items">
+            <div class="table-scroll">
+                <table class="table table-stack">
+                    <thead><tr><th scope="col">Product</th><th scope="col" class="text-end">Price</th><th scope="col">Quantity</th><th scope="col" class="text-end">Total</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                    <tbody>
+                        @foreach (var line in Model.Lines)
+                        {
+                            <tr>
+                                <td class="cell-primary">
+                                    <div class="d-flex gap-3 align-items-center">
+                                        <img class="thumb" src="@DisplayFormatter.ImageUrl(line.ImagePath)" alt="" />
+                                        <div class="min-w-0">
+                                            <a class="cell-main d-block text-decoration-none" href="/Shop/Products/Details/@line.ProductId">@line.Name</a>
+                                            <div class="cell-sub">@line.Company, @line.PharmacyName</div>
+                                            @if (line.ExceedsStock) { <div class="text-danger small">Only @line.Available available</div> }
+                                        </div>
+                                    </div>
+                                </td>
+                                <td class="text-end num" data-label="Price">@Fmt.Money(line.UnitPrice)</td>
+                                <td data-label="Quantity">
+                                    <form method="post" asp-action="Update" class="d-flex gap-2 align-items-center">
+                                        <input type="hidden" name="id" value="@line.ProductId" />
+                                        <label class="visually-hidden" for="q-@line.ProductId">Quantity for @line.Name</label>
+                                        <input id="q-@line.ProductId" name="quantity" type="number" min="1" max="@Math.Max(1, line.Available)" value="@line.Quantity" class="form-control form-control-sm qty-input" />
+                                        <button type="submit" class="btn btn-sm btn-glass" aria-label="Update quantity for @line.Name"><i class="bi bi-arrow-repeat" aria-hidden="true"></i></button>
+                                    </form>
+                                </td>
+                                <td class="text-end num fw-semibold" data-label="Total">@Fmt.Money(line.LineTotal)</td>
+                                <td class="actions-cell">
+                                    <form method="post" asp-action="Remove">
+                                        <input type="hidden" name="id" value="@line.ProductId" />
+                                        <button type="submit" class="btn btn-sm btn-danger-soft" aria-label="Remove @line.Name"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <aside class="glass sheet" aria-labelledby="sum-h">
+            <h2 id="sum-h" class="h3">Order summary</h2>
+            <dl class="kv mb-3">
+                <dt>Items</dt><dd class="text-end num">@Model.Lines.Count</dd>
+                <dt>Units</dt><dd class="text-end num">@Model.TotalUnits</dd>
+            </dl>
+            <div class="divider"></div>
+            <div class="d-flex justify-content-between align-items-baseline mb-3">
+                <span class="fw-semibold">Total</span>
+                <span class="stat-value">@Fmt.Money(Model.GrandTotal)</span>
+            </div>
+            <p class="small sp-muted">Delivered to the address in your <a href="/Shop/Profile">profile</a>. Each pharmacy confirms its own items.</p>
+            @if (Model.HasStockProblems)
+            {
+                <div class="alert alert-warning small">Some quantities are higher than the available stock. Lower them before placing the order.</div>
+            }
+            <form method="post" asp-action="Checkout">
+                <button type="submit" class="btn btn-primary btn-lg w-100" disabled="@Model.HasStockProblems"><i class="bi bi-bag-check" aria-hidden="true"></i>Place order</button>
+            </form>
+        </aside>
+    </div>
+}

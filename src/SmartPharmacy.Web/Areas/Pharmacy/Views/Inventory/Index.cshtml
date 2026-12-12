@@ -1,0 +1,16 @@
+@model InventoryListViewModel
+@{
+    ViewData["Title"] = "Medicines";
+    ViewData["Crumb"] = "Inventory";
+}
+<div class="page-head">
+    <div>
+        <h1>Medicines</h1>
+        <p>Search, filter and update the products your pharmacy sells.</p>
+    </div>
+    <div class="actions">
+        <a class="btn btn-glass" href="/Pharmacy/Reports/InventoryCsv"><i class="bi bi-download" aria-hidden="true"></i>Export CSV</a>
+        <a class="btn btn-primary" href="/Pharmacy/Inventory/Create"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add medicine</a>
+    </div>
+</div>
+<partial name="_InventoryList" model="Model" />

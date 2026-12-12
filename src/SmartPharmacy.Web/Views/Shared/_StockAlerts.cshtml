@@ -1,0 +1,41 @@
+@model (IReadOnlyList<StockAlertDto> Low, IReadOnlyList<StockAlertDto> Expiring, string InventoryPath)
+<section class="glass sheet" aria-labelledby="low-h">
+    <div class="sheet-header"><h2 id="low-h" class="h3">Low stock</h2><a href="@Model.InventoryPath?stock=low">View all</a></div>
+    @if (Model.Low.Count == 0)
+    {
+        <p class="sp-muted mb-0">Every product has more than @BusinessRules.LowStockThreshold units.</p>
+    }
+    else
+    {
+        <ul class="list-plain">
+            @foreach (var p in Model.Low)
+            {
+                var badge = DisplayFormatter.StockBadge(p.StockQuantity);
+                <li class="list-row">
+                    <div class="grow"><div class="t">@p.Name</div><div class="s">@p.Code, @p.PharmacyName</div></div>
+                    <span class="badge-tone tone-@badge.Tone">@(p.StockQuantity == 0 ? "Out of stock" : $"{p.StockQuantity} left")</span>
+                </li>
+            }
+        </ul>
+    }
+</section>
+<section class="glass sheet" aria-labelledby="exp-h">
+    <div class="sheet-header"><h2 id="exp-h" class="h3">Expiring within @BusinessRules.ExpiryWarningDays days</h2><a href="@Model.InventoryPath?stock=expiring">View all</a></div>
+    @if (Model.Expiring.Count == 0)
+    {
+        <p class="sp-muted mb-0">Nothing expires in the next @BusinessRules.ExpiryWarningDays days. Add expiry dates to products to track them here.</p>
+    }
+    else
+    {
+        <ul class="list-plain">
+            @foreach (var p in Model.Expiring)
+            {
+                var badge = Fmt.ExpiryBadge(p.ExpiryDate);
+                <li class="list-row">
+                    <div class="grow"><div class="t">@p.Name</div><div class="s">@p.Code, @p.StockQuantity units, @p.PharmacyName</div></div>
+                    <span class="badge-tone tone-@(badge?.Tone ?? "warning")">@Fmt.Date(p.ExpiryDate)</span>
+                </li>
+            }
+        </ul>
+    }
+</section>

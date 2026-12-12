@@ -1,0 +1,75 @@
+@model PharmacyDashboardDto
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewData["Crumb"] = Model.PharmacyName;
+    var inv = Model.Inventory;
+    var statusChart = System.Text.Json.JsonSerializer.Serialize(new
+    {
+        type = "doughnut",
+        labels = Model.StatusCounts.Select(s => s.Key.ToLabel()),
+        values = Model.StatusCounts.Select(s => s.Value)
+    });
+    var salesChart = System.Text.Json.JsonSerializer.Serialize(new { type = "line", money = true, label = "Sales", labels = Model.DailySales.Labels, values = Model.DailySales.Values });
+}
+<div class="page-head">
+    <div>
+        <h1>@Model.PharmacyName</h1>
+        <p>@(Model.City is null ? Model.Email : $"{Model.City}, {Model.Email}")</p>
+    </div>
+    <div class="actions">
+        <a class="btn btn-glass" href="/Pharmacy/Orders?status=pending"><i class="bi bi-hourglass-split" aria-hidden="true"></i>Pending orders (@Model.PendingLines)</a>
+        <a class="btn btn-primary" href="/Pharmacy/Inventory/Create"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add medicine</a>
+    </div>
+</div>
+
+<div class="stats">
+    <partial name="_StatCard" model='new StatCardViewModel("Medicines", inv.Products.ToString("N0"), "bi-capsule", "accent", $"{inv.Units:N0} units in stock", "/Pharmacy/Inventory")' />
+    <partial name="_StatCard" model='new StatCardViewModel("Revenue", Fmt.Money(Model.Revenue), "bi-cash-stack", "success", $"{Fmt.Money(Model.RevenueLast30Days)} in the last 30 days", "/Pharmacy/Reports/Sales")' />
+    <partial name="_StatCard" model='new StatCardViewModel("Orders", Model.TotalOrders.ToString("N0"), "bi-receipt", "info", $"{Model.PendingLines} line(s) pending", "/Pharmacy/Orders")' />
+    <partial name="_StatCard" model='new StatCardViewModel("Low stock", inv.LowStock.ToString("N0"), "bi-exclamation-triangle", inv.LowStock > 0 ? "warning" : "neutral", $"{inv.OutOfStock} out of stock", "/Pharmacy/Inventory?stock=low")' />
+    <partial name="_StatCard" model='new StatCardViewModel("Expiring soon", inv.ExpiringSoon.ToString("N0"), "bi-calendar-x", inv.ExpiringSoon + inv.Expired > 0 ? "danger" : "neutral", $"{inv.Expired} already expired", "/Pharmacy/Inventory?stock=expiring")' />
+</div>
+
+<div class="grid-2 mb-3">
+    <section class="glass sheet" aria-labelledby="sales-h">
+        <div class="sheet-header"><h2 id="sales-h" class="h3">Sales, last 30 days</h2><a href="/Pharmacy/Reports/Sales">Full report</a></div>
+        <div class="chart-box"><canvas data-chart="@salesChart" data-currency="@Fmt.Currency" role="img" aria-label="Daily sales over the last 30 days"></canvas></div>
+    </section>
+    <section class="glass sheet" aria-labelledby="status-h">
+        <div class="sheet-header"><h2 id="status-h" class="h3">Order lines by status</h2></div>
+        <div class="chart-box"><canvas data-chart="@statusChart" role="img" aria-label="Order lines by status"></canvas></div>
+    </section>
+</div>
+
+<div class="grid-2">
+    <section class="glass table-sheet" aria-labelledby="recent-h">
+        <div class="sheet-header"><h2 id="recent-h" class="h3">Recent order lines</h2><a href="/Pharmacy/Orders">All orders</a></div>
+        @if (Model.RecentOrders.Count == 0)
+        {
+            <partial name="_EmptyState" model='new EmptyStateViewModel("bi-receipt", "No orders yet", "Orders for your medicines will appear here.")' />
+        }
+        else
+        {
+            <div class="table-scroll">
+                <table class="table table-hover table-stack">
+                    <thead><tr><th scope="col">Order</th><th scope="col">Item</th><th scope="col" class="text-end">Total</th><th scope="col">Status</th></tr></thead>
+                    <tbody>
+                        @foreach (var o in Model.RecentOrders)
+                        {
+                            <tr>
+                                <td class="cell-primary"><div class="cell-main">#@o.OrderNumber</div><div class="cell-sub">@o.CustomerName, @Fmt.Date(o.PlacedAt)</div></td>
+                                <td data-label="Item">@o.ItemName × @o.Quantity</td>
+                                <td class="text-end num" data-label="Total">@Fmt.Money(o.LineTotal)</td>
+                                <td data-label="Status"><partial name="_StatusBadge" model="o.Status" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+    <div>
+        <partial name="_StockAlerts" model='(Model.LowStock, Model.Expiring, "/Pharmacy/Inventory")' />
+    </div>
+</div>
+@section Scripts { <script src="~/lib/chartjs/chart.umd.js"></script> }

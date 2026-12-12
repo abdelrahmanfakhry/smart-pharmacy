@@ -1,0 +1,24 @@
+@model SortHeaderViewModel
+@{
+    var active = string.Equals(Model.CurrentSort, Model.Key, StringComparison.OrdinalIgnoreCase);
+    var nextDesc = active ? !Model.CurrentDescending : false;
+    var q = Context.Request.Query.ToDictionary(k => k.Key, v => v.Value.ToString());
+    q["sort"] = Model.Key;
+    q["desc"] = nextDesc ? "true" : "false";
+    q.Remove("page");
+    var href = Context.Request.Path + QueryString.Create(q!).ToUriComponent();
+    var sortState = active ? (Model.CurrentDescending ? "descending" : "ascending") : "none";
+}
+<th scope="col" class="@Model.CssClass" aria-sort="@sortState">
+    <a href="@href" class="@(active ? "is-sorted" : "")">
+        @Model.Label
+        @if (active)
+        {
+            <i class="bi @(Model.CurrentDescending ? "bi-arrow-down" : "bi-arrow-up")" aria-hidden="true"></i>
+        }
+        else
+        {
+            <i class="bi bi-arrow-down-up opacity-50" aria-hidden="true"></i>
+        }
+    </a>
+</th>

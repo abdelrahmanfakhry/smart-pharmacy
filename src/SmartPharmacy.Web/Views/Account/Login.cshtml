@@ -1,0 +1,46 @@
+@model LoginViewModel
+@{
+    Layout = "_PublicLayout";
+    ViewData["Title"] = "Sign in";
+}
+<main id="main" class="auth">
+    <div class="glass auth-shell">
+        <partial name="_AuthAside" model='("Welcome back.", "Sign in to browse medicines, manage your cart and follow your orders.", new[] { "Products from several local pharmacies", "Substitute search by active ingredient", "Order history with printable invoices" })' />
+        <section class="auth-form">
+            <div class="auth-links">
+                <a href="/">Home page</a>
+                <a href="/Account/PharmacyLogin">Pharmacy or admin? Sign in here</a>
+            </div>
+            <h2>Sign in to your account</h2>
+            <p class="sub">Use the email and password you registered with.</p>
+
+            <form method="post" asp-action="Login" novalidate>
+                <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+                <input type="hidden" asp-for="ReturnUrl" />
+                <div class="mb-3">
+                    <label asp-for="Email" class="form-label"></label>
+                    <div class="input-icon">
+                        <i class="bi bi-envelope" aria-hidden="true"></i>
+                        <input asp-for="Email" class="form-control" autocomplete="email" placeholder="name@example.com" autofocus />
+                    </div>
+                    <span asp-validation-for="Email"></span>
+                </div>
+                <div class="mb-3">
+                    <label asp-for="Password" class="form-label"></label>
+                    <div class="input-icon">
+                        <i class="bi bi-lock" aria-hidden="true"></i>
+                        <input asp-for="Password" class="form-control" autocomplete="current-password" />
+                    </div>
+                    <span asp-validation-for="Password"></span>
+                </div>
+                <div class="form-check mb-4">
+                    <input asp-for="RememberMe" class="form-check-input" />
+                    <label asp-for="RememberMe" class="form-check-label"></label>
+                </div>
+                <button type="submit" class="btn btn-primary btn-lg w-100">Sign in</button>
+            </form>
+            <p class="mt-4 mb-0 text-center sp-muted">New here? <a href="/Account/Register">Create an account</a></p>
+        </section>
+    </div>
+</main>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

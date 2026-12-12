@@ -1,0 +1,57 @@
+@model ProductListViewModel
+@{
+    ViewData["Title"] = Model.Title;
+    ViewData["Crumb"] = "Products";
+}
+<div class="page-head">
+    <div>
+        <h1>@Model.Title</h1>
+        <p>@(Model.SelectedCategory?.Description ?? "Every product listed by the pharmacies on Smart Pharmacy.")</p>
+    </div>
+</div>
+
+<form class="glass sheet-tight mb-3" method="get" role="search">
+    @if (Model.SelectedCategory is not null) { <input type="hidden" name="type" value="@Model.SelectedCategory.Slug" /> }
+    <div class="toolbar">
+        <div class="grow input-icon">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <label for="p-search" class="visually-hidden">Search products</label>
+            <input id="p-search" name="search" value="@Model.Search" class="form-control" placeholder="Search by name, company, ingredient or pharmacy" />
+        </div>
+        <label for="p-sort" class="visually-hidden">Sort by</label>
+        <select id="p-sort" name="sort" class="form-select w-auto" data-autosubmit>
+            <option value="" selected="@(string.IsNullOrEmpty(Model.Sort))">Name A–Z</option>
+            <option value="price" selected="@(Model.Sort == "price")">Price: low to high</option>
+            <option value="price_desc" selected="@(Model.Sort == "price_desc")">Price: high to low</option>
+            <option value="newest" selected="@(Model.Sort == "newest")">Newest first</option>
+        </select>
+        <button class="btn btn-primary" type="submit">Search</button>
+    </div>
+</form>
+
+<nav class="chip-row mb-4" aria-label="Categories">
+    <a class="chip @(Model.SelectedCategory is null ? "active" : "")" href="/Shop/Products@(string.IsNullOrEmpty(Model.Search) ? "" : "?search=" + Uri.EscapeDataString(Model.Search))" aria-current="@(Model.SelectedCategory is null ? "page" : null)">All</a>
+    @foreach (var c in Model.Categories)
+    {
+        var active = Model.SelectedCategory?.Id == c.Id;
+        <a class="chip @(active ? "active" : "")" href="/Shop/Products?type=@Uri.EscapeDataString(c.Slug)" aria-current="@(active ? "page" : null)">@c.Name <span class="n">@c.ProductCount</span></a>
+    }
+</nav>
+
+@if (Model.Products.TotalCount == 0)
+{
+    <div class="glass">
+        <partial name="_EmptyState" model='new EmptyStateViewModel("bi-search", "No products found", "Try another search term or category.", "Show all products", "/Shop/Products")' />
+    </div>
+}
+else
+{
+    <div class="product-grid">
+        @foreach (var p in Model.Products.Items)
+        {
+            Model.CartQuantities.TryGetValue(p.Id, out var qty);
+            <partial name="_ProductCard" model="p" view-data='new ViewDataDictionary(ViewData) { ["From"] = string.IsNullOrEmpty(Model.Search) ? "products" : "search", ["ReturnSearch"] = Model.Search, ["InCart"] = qty }' />
+        }
+    </div>
+    <div class="glass mt-3"><partial name="_Pager" model='PagerViewModel.From(Model.Products, "products")' /></div>
+}

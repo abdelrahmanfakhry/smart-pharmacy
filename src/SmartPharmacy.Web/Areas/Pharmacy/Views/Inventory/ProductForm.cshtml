@@ -1,0 +1,96 @@
+@model ProductFormViewModel
+@{
+    var editing = Model.Id is not null;
+    var basePath = Me.IsAdmin ? "/Admin/Products" : "/Pharmacy/Inventory";
+    ViewData["Title"] = editing ? $"Edit {Model.Name}" : "Add medicine";
+    ViewData["Crumb"] = Me.IsAdmin ? "Catalogue" : "Inventory";
+}
+<div class="page-head">
+    <div>
+        <h1>@(editing ? "Edit medicine" : "Add medicine")</h1>
+        <p>@(editing ? $"Product {Model.Code}{(Model.PharmacyName is null ? "" : $", sold by {Model.PharmacyName}")}." : "New products are listed in your pharmacy store as soon as you save them.")</p>
+    </div>
+    <div class="actions">
+        <a class="btn btn-glass" href="@basePath"><i class="bi bi-chevron-left" aria-hidden="true"></i>Back to list</a>
+        @if (editing) { <a class="btn btn-glass" href="@basePath/History?productId=@Model.Id"><i class="bi bi-clock-history" aria-hidden="true"></i>Stock history</a> }
+    </div>
+</div>
+
+<form class="glass sheet" method="post" enctype="multipart/form-data" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="form-section">
+                <h2>Product details</h2>
+                <p>What customers see in the store.</p>
+                <div class="form-grid">
+                    <div class="span-2"><label asp-for="Name" class="form-label">Medicine name<span class="req">*</span></label><input asp-for="Name" class="form-control" /><span asp-validation-for="Name"></span></div>
+                    <div><label asp-for="Company" class="form-label">Company<span class="req">*</span></label><input asp-for="Company" class="form-control" /><span asp-validation-for="Company"></span></div>
+                    <div><label asp-for="Form" class="form-label">Type / form<span class="req">*</span></label><input asp-for="Form" class="form-control" list="forms" placeholder="tablets, syrup, cream…" /><span asp-validation-for="Form"></span>
+                        <datalist id="forms"><option value="tablets"></option><option value="capsules"></option><option value="syrup"></option><option value="cream"></option><option value="gel"></option><option value="drops"></option><option value="spray"></option><option value="device"></option></datalist>
+                    </div>
+                    <div><label asp-for="PackSize" class="form-label">Pack size<span class="req">*</span></label><input asp-for="PackSize" class="form-control" placeholder="strip of 10 tablets" /><span asp-validation-for="PackSize"></span></div>
+                    <div>
+                        <label asp-for="CategoryChoice" class="form-label">Category<span class="req">*</span></label>
+                        <select asp-for="CategoryChoice" asp-items="Model.Categories" class="form-select" id="category-choice">
+                            <option value="">Choose a category…</option>
+                        </select>
+                        <span asp-validation-for="CategoryChoice"></span>
+                    </div>
+                    <div class="span-2" id="new-category" hidden="@(Model.CategoryChoice != ProductFormViewModel.NewCategoryValue)">
+                        <div class="glass glass-soft sheet-tight">
+                            <div class="form-grid">
+                                <div><label asp-for="NewCategoryName" class="form-label"></label><input asp-for="NewCategoryName" class="form-control" /><span asp-validation-for="NewCategoryName"></span></div>
+                                <div><label asp-for="NewCategoryDescription" class="form-label"></label><input asp-for="NewCategoryDescription" class="form-control" /></div>
+                            </div>
+                            <div class="form-text mt-2">If a category with the same name already exists, it is used instead.</div>
+                        </div>
+                    </div>
+                    <div class="span-2"><label asp-for="ActiveIngredients" class="form-label"></label><input asp-for="ActiveIngredients" class="form-control" placeholder="paracetamol, caffeine" /><div class="form-text">Separate ingredients with commas. Used by substitute search.</div></div>
+                    <div class="span-2"><label asp-for="Description" class="form-label"></label><textarea asp-for="Description" class="form-control" rows="3"></textarea></div>
+                </div>
+            </div>
+            <div class="form-section">
+                <h2>Stock and pricing</h2>
+                <p>@(editing ? "Changing the quantity here is recorded in the stock history. Use “Adjust stock” on the list for deliveries and write-offs." : "The quantity is recorded as opening stock.")</p>
+                <div class="form-grid">
+                    <div><label asp-for="Price" class="form-label"></label><input asp-for="Price" class="form-control" type="number" step="0.01" min="0" /><span asp-validation-for="Price"></span></div>
+                    <div><label asp-for="StockQuantity" class="form-label"></label><input asp-for="StockQuantity" class="form-control" type="number" step="1" min="0" /><span asp-validation-for="StockQuantity"></span></div>
+                    <div><label asp-for="ManufactureDate" class="form-label"></label><input asp-for="ManufactureDate" class="form-control" type="date" /><span asp-validation-for="ManufactureDate"></span></div>
+                    <div><label asp-for="ExpiryDate" class="form-label"></label><input asp-for="ExpiryDate" class="form-control" type="date" /><span asp-validation-for="ExpiryDate"></span></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="form-section">
+                <h2>Image</h2>
+                <p>JPG, PNG or WEBP, up to 5 MB.</p>
+                <div class="detail-media mb-3"><img id="image-preview" src="@DisplayFormatter.ImageUrl(Model.CurrentImage)" alt="Product image preview" /></div>
+                <label asp-for="Image" class="form-label">@(editing ? "Replace image" : "Upload image")</label>
+                <input asp-for="Image" type="file" class="form-control" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" />
+                <span asp-validation-for="Image"></span>
+            </div>
+        </div>
+    </div>
+    <div class="form-actions">
+        <a class="btn btn-glass" href="@basePath">Cancel</a>
+        <button type="submit" class="btn btn-primary">@(editing ? "Save changes" : "Add medicine")</button>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script nonce="@Context.GetCspNonce()">
+        (function () {
+            var select = document.getElementById("category-choice"), box = document.getElementById("new-category");
+            select.addEventListener("change", function () {
+                box.hidden = select.value !== "new";
+                if (!box.hidden) document.getElementById("NewCategoryName").focus();
+            });
+            var file = document.getElementById("Image"), preview = document.getElementById("image-preview");
+            file.addEventListener("change", function () {
+                if (file.files && file.files[0]) preview.src = URL.createObjectURL(file.files[0]);
+            });
+        })();
+    </script>
+}

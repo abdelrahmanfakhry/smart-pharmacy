@@ -1,0 +1,67 @@
+@model IReadOnlyList<CategoryDto>
+@{
+    ViewData["Title"] = "Categories";
+    ViewData["Crumb"] = "Catalogue";
+    var search = ViewData["Search"] as string;
+}
+<div class="page-head">
+    <div>
+        <h1>Categories</h1>
+        <p>@Model.Count(c => c.IsActive) of @Model.Count visible in the store. Hidden categories keep their products but are not listed to customers.</p>
+    </div>
+    <div class="actions"><a class="btn btn-primary" href="/Admin/Categories/Create"><i class="bi bi-plus-lg" aria-hidden="true"></i>Add category</a></div>
+</div>
+<section class="glass table-sheet">
+    <form method="get" class="toolbar toolbar-wrap" role="search">
+        <div class="grow input-icon">
+            <i class="bi bi-search" aria-hidden="true"></i>
+            <label for="c-s" class="visually-hidden">Search categories</label>
+            <input id="c-s" name="search" value="@search" class="form-control" placeholder="Name, slug or description" />
+        </div>
+        <button type="submit" class="btn btn-glass">Search</button>
+    </form>
+    @if (Model.Count == 0)
+    {
+        <partial name="_EmptyState" model='new EmptyStateViewModel("bi-tags", "No categories found", "Add a category so pharmacies can file products under it.", "Add category", "/Admin/Categories/Create")' />
+    }
+    else
+    {
+        <div class="table-scroll">
+            <table class="table table-hover table-stack">
+                <thead><tr><th scope="col">Category</th><th scope="col">Slug</th><th scope="col" class="text-end">Order</th><th scope="col" class="text-end">Products</th><th scope="col">Visibility</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+                <tbody>
+                    @foreach (var c in Model)
+                    {
+                        <tr>
+                            <td class="cell-primary">
+                                <div class="d-flex gap-3 align-items-center">
+                                    <img class="thumb" src="@DisplayFormatter.ImageUrl(c.ImagePath)" alt="" loading="lazy" />
+                                    <div class="min-w-0"><a class="cell-main d-block text-decoration-none" href="/Admin/Categories/Edit/@c.Id">@c.Name</a><div class="cell-sub">@c.Description</div></div>
+                                </div>
+                            </td>
+                            <td data-label="Slug"><code>@c.Slug</code></td>
+                            <td class="text-end num" data-label="Order">@c.SortOrder</td>
+                            <td class="text-end num" data-label="Products">@c.ProductCount</td>
+                            <td data-label="Visibility">
+                                <form method="post" action="/Admin/Categories/SetActive/@c.Id">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="isActive" value="@(c.IsActive ? "false" : "true")" />
+                                    <button type="submit" class="btn btn-sm @(c.IsActive ? "btn-glass" : "btn-glass opacity-75")" aria-label="@(c.IsActive ? $"Hide {c.Name}" : $"Show {c.Name}")">
+                                        <i class="bi @(c.IsActive ? "bi-eye" : "bi-eye-slash")" aria-hidden="true"></i>@(c.IsActive ? "Visible" : "Hidden")
+                                    </button>
+                                </form>
+                            </td>
+                            <td class="actions-cell">
+                                <a class="btn btn-sm btn-glass" href="/Admin/Categories/Edit/@c.Id" aria-label="Edit @c.Name"><i class="bi bi-pencil" aria-hidden="true"></i></a>
+                                <form method="post" action="/Admin/Categories/Delete/@c.Id" class="d-inline" data-confirm="“@c.Name” will be deleted. Categories that still have products cannot be deleted; hide them instead." data-confirm-title="Delete this category?" data-confirm-ok="Delete category">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-sm btn-danger-soft" disabled="@(c.ProductCount > 0)" aria-label="Delete @c.Name" title="@(c.ProductCount > 0 ? "Has products, hide it instead" : "Delete")"><i class="bi bi-trash" aria-hidden="true"></i></button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

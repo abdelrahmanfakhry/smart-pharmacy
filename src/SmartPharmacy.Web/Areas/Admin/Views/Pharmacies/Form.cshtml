@@ -1,0 +1,48 @@
+@model PharmacyFormViewModel
+@{
+    var editing = Model.Id is not null;
+    ViewData["Title"] = editing ? $"Edit {Model.Name}" : "Add pharmacy";
+    ViewData["Crumb"] = "Pharmacies";
+}
+<div class="page-head">
+    <div>
+        <h1>@(editing ? Model.Name : "Add pharmacy")</h1>
+        <p>@(editing ? $"Pharmacy {Model.Code}." : "The pharmacy ID is assigned automatically.")</p>
+    </div>
+    <div class="actions"><a class="btn btn-glass" href="/Admin/Pharmacies"><i class="bi bi-chevron-left" aria-hidden="true"></i>Back to list</a></div>
+</div>
+<form class="glass sheet" method="post" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    @if (editing && Model.NeedsPasswordReset)
+    {
+        <div class="alert alert-warning">This account still uses a password imported from the PHP system. Plain-text passwords are upgraded automatically on the next sign-in; bcrypt passwords cannot be, so set a new one below.</div>
+    }
+    <div class="form-section">
+        <h2>Sign-in</h2>
+        <div class="form-grid">
+            <div><label asp-for="Email" class="form-label">Email<span class="req">*</span></label><input asp-for="Email" class="form-control" autocomplete="off" /><span asp-validation-for="Email"></span></div>
+            <div>
+                <label asp-for="Password" class="form-label">@(editing ? "New password" : "Password")@if (!editing) { <span class="req">*</span> }</label>
+                <input asp-for="Password" class="form-control" autocomplete="new-password" />
+                <div class="form-text">@(editing ? "Leave empty to keep the current password." : "At least 6 characters. Share it with the pharmacy securely.")</div>
+                <span asp-validation-for="Password"></span>
+            </div>
+            <div class="span-2">
+                <div class="form-check form-switch">
+                    <input asp-for="IsAdmin" class="form-check-input" role="switch" />
+                    <label asp-for="IsAdmin" class="form-check-label"></label>
+                </div>
+                <div class="form-text">Admins manage every pharmacy, customer, product and order.</div>
+            </div>
+        </div>
+    </div>
+    <div class="form-section">
+        <h2>Pharmacy details</h2>
+        <partial name="_PharmacyFields" model="Model" />
+    </div>
+    <div class="form-actions">
+        <a class="btn btn-glass" href="/Admin/Pharmacies">Cancel</a>
+        <button type="submit" class="btn btn-primary">@(editing ? "Save changes" : "Add pharmacy")</button>
+    </div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

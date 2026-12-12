@@ -1,0 +1,31 @@
+@model CustomerAdminViewModel
+@{
+    ViewData["Title"] = $"Edit {Model.FirstName} {Model.LastName}";
+    ViewData["Crumb"] = "Customers";
+}
+<div class="page-head">
+    <div>
+        <h1>@Model.FirstName @Model.LastName</h1>
+        <p>Joined @Fmt.Date(Model.CreatedAt), @Model.OrderCount order(s), @Fmt.Money(Model.TotalSpent) spent.</p>
+    </div>
+    <div class="actions"><a class="btn btn-glass" href="/Admin/Customers"><i class="bi bi-chevron-left" aria-hidden="true"></i>Back to list</a></div>
+</div>
+<form class="glass sheet" method="post" novalidate>
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+    <div class="form-grid">
+        <div><label asp-for="Email" class="form-label">Email<span class="req">*</span></label><input asp-for="Email" class="form-control" /><span asp-validation-for="Email"></span><div class="form-text">The customer signs in with this email.</div></div>
+        <div><label asp-for="Username" class="form-label">Username<span class="req">*</span></label><input asp-for="Username" class="form-control" /><span asp-validation-for="Username"></span></div>
+        <div><label asp-for="FirstName" class="form-label">First name<span class="req">*</span></label><input asp-for="FirstName" class="form-control" /><span asp-validation-for="FirstName"></span></div>
+        <div><label asp-for="LastName" class="form-label"></label><input asp-for="LastName" class="form-control" /></div>
+        <div><label asp-for="Phone" class="form-label"></label><input asp-for="Phone" class="form-control" /><span asp-validation-for="Phone"></span></div>
+        <div><label asp-for="City" class="form-label"></label><input asp-for="City" class="form-control" /></div>
+        <div><label asp-for="Country" class="form-label"></label><input asp-for="Country" class="form-control" /></div>
+        <div><label asp-for="ZipCode" class="form-label"></label><input asp-for="ZipCode" class="form-control" /></div>
+        <div class="span-2"><label asp-for="Address" class="form-label"></label><textarea asp-for="Address" class="form-control" rows="2"></textarea></div>
+    </div>
+    <div class="form-actions">
+        <a class="btn btn-glass" href="/Admin/Customers">Cancel</a>
+        <button type="submit" class="btn btn-primary">Save changes</button>
+    </div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

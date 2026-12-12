@@ -1,0 +1,19 @@
+@* Shared <head> content. The theme cookie is read on the server so the first paint already has
+   the right theme; the inline script only handles visitors who have not chosen one yet. *@
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<title>@(ViewData["Title"] is string t && t.Length > 0 ? $"{t} | Smart Pharmacy" : "Smart Pharmacy")</title>
+<link rel="icon" type="image/png" href="~/favicon.png" />
+<script nonce="@Context.GetCspNonce()">
+    (function () {
+        var r = document.documentElement;
+        if (r.getAttribute("data-theme")) return;
+        var saved = null;
+        try { saved = localStorage.getItem("sp-theme"); } catch (e) { }
+        r.setAttribute("data-theme", saved || (window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+    })();
+</script>
+<link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+<link rel="stylesheet" href="~/lib/bootstrap-icons/bootstrap-icons.min.css" />
+<link rel="stylesheet" href="~/css/liquid-glass.css" asp-append-version="true" />

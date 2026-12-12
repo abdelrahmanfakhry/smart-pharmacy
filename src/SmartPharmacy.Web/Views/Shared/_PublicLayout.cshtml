@@ -1,0 +1,17 @@
+@{
+    var theme = Context.Request.Cookies["sp-theme"] is "dark" or "light" ? Context.Request.Cookies["sp-theme"] : null;
+}
+<!DOCTYPE html>
+<html lang="en" data-theme="@theme">
+<head>
+    <partial name="_Head" />
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <div class="sp-backdrop" aria-hidden="true"></div>
+    @RenderBody()
+    <partial name="_Flash" />
+    <partial name="_Scripts" />
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>
